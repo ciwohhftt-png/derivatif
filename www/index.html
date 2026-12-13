@@ -1,0 +1,156 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1117"><title>Derivatif</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#d7dde5;font:14px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0d1117;border-bottom:1px solid #222b36;padding:8px 10px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input,select{background:#161c24;color:#fff;border:1px solid #2c3745;border-radius:6px;padding:6px 8px;font:inherit}input{width:90px;text-transform:uppercase}
+.tabs button{background:none;border:0;color:#8b97a6;padding:8px 10px;font:inherit;border-bottom:2px solid transparent}.tabs button.on{color:#f0b90b;border-color:#f0b90b}
+main{padding:10px;max-width:900px;margin:auto}h3{margin:16px 0 6px;font-size:15px}small,.m{color:#8b97a6}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{background:#161c24;border-radius:8px;padding:10px}.c b{display:block;font-size:19px;color:#fff}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid #1f2833;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:#8b97a6;font-weight:500}
+.g{color:#26a69a}.r{color:#ef5350}.bar{display:inline-block;width:70px;height:8px;background:#ef5350;border-radius:4px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:#26a69a}
+canvas{width:100%;display:block;background:#10151c;border-radius:8px}.e{color:#ef5350}.lg span{margin-right:10px;white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style></head><body>
+<header><div class="row"><input id="sym" value="BTC" list="cs" onchange="S=this.value.trim().toUpperCase()||'BTC';load()"><datalist id="cs"><option>BTC<option>ETH<option>SOL<option>BNB<option>XRP<option>DOGE<option>SUI<option>LINK</datalist>
+<span class="m" id="st"></span></div><div class="tabs row" id="tabs"></div></header><main id="v">Memuat...</main>
+<script>
+const $=s=>document.querySelector(s);let S='BTC',T='snap',tf={cvd:'1h',liq:'1h',ob:'1h'};
+const TABS=[['snap','Ringkasan'],['cvd','CVD'],['heat','Heatmap'],['ob','Order Block']],COL=['#f0b90b','#4da3ff','#ff7a45','#a06cd5','#26a69a','#e91e63'];
+const nf=(x,d=2)=>x==null?'-':(+x).toLocaleString('en-US',{maximumFractionDigits:d});
+const sh=x=>{const a=Math.abs(x);return (x<0?'-':'')+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(2))};
+const cl=x=>x>=0?'g':'r',pc=(x,d=4)=>(x*100).toFixed(d)+'%';
+/* ===== BACKEND: jalan di dalam app, panggil API publik exchange langsung (CapacitorHttp menembus CORS) ===== */
+const F=parseFloat;
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const nt=async f=>{try{return await f()}catch(e){}};
+const FUT={
+Binance:async s=>{const p=s+'USDT',b='https://fapi.binance.com',pi=await get(`${b}/fapi/v1/premiumIndex?symbol=${p}`),r={oi:F((await get(`${b}/fapi/v1/openInterest?symbol=${p}`)).openInterest),px:F(pi.markPrice),fr:F(pi.lastFundingRate),iv:8};
+ await nt(async()=>{const x=(await get(`${b}/fapi/v1/fundingInfo`)).find(x=>x.symbol==p);if(x)r.iv=F(x.fundingIntervalHours)});
+ await nt(async()=>{r.ls=F((await get(`${b}/futures/data/globalLongShortAccountRatio?symbol=${p}&period=5m&limit=1`))[0].longAccount)});return r},
+Bybit:async s=>{const p=s+'USDT',b='https://api.bybit.com/v5/market',t=(await get(`${b}/tickers?category=linear&symbol=${p}`)).result.list[0],r={oi:F(t.openInterest),px:F(t.markPrice),fr:F(t.fundingRate),iv:F(t.fundingIntervalHour||8)};
+ await nt(async()=>{r.ls=F((await get(`${b}/account-ratio?category=linear&symbol=${p}&period=5min&limit=1`)).result.list[0].buyRatio)});return r},
+OKX:async s=>{const b='https://www.okx.com/api/v5',i=s+'-USDT-SWAP',o=(await get(`${b}/public/open-interest?instType=SWAP&instId=${i}`)).data[0],fr=(await get(`${b}/public/funding-rate?instId=${i}`)).data[0],px=F((await get(`${b}/public/mark-price?instType=SWAP&instId=${i}`)).data[0].markPx),r={oi:F(o.oiCcy),px,fr:F(fr.fundingRate),iv:(F(fr.nextFundingTime)-F(fr.fundingTime))/3.6e6||8};
+ await nt(async()=>{const q=F((await get(`${b}/rubik/stat/contracts/long-short-account-ratio?ccy=${s}&period=5m`)).data[0][1]);r.ls=q/(1+q)});return r},
+Bitget:async s=>{const b='https://api.bitget.com/api/v2/mix/market',p=s+'USDT',q=`symbol=${p}&productType=USDT-FUTURES`,t=(await get(`${b}/ticker?${q}`)).data[0],r={oi:F((await get(`${b}/open-interest?${q}`)).data.openInterestList[0].size),px:F(t.markPrice),fr:F(t.fundingRate),iv:8};
+ await nt(async()=>{const l=F((await get(`${b}/account-long-short?symbol=${p}&period=5m`)).data[0].longAccountRatio);r.ls=l>1?l/100:l});return r},
+Gate:async s=>{const c=await get(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${s}_USDT`),r={oi:F(c.position_size)*F(c.quanto_multiplier),px:F(c.mark_price),fr:F(c.funding_rate),iv:F(c.funding_interval||28800)/3600};
+ await nt(async()=>{const l=await get(`https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=${s}_USDT&interval=5m&limit=1`),q=F(l[l.length-1].lsr_account);r.ls=q/(1+q)});return r},
+HTX:async s=>{const b='https://api.hbdm.com/linear-swap-api/v1',c=s+'-USDT',o=(await get(`${b}/swap_open_interest?contract_code=${c}`)).data[0];return{oi:F(o.amount),px:F(o.value)/F(o.amount),fr:F((await get(`${b}/swap_funding_rate?contract_code=${c}`)).data.funding_rate),iv:8}},
+MEXC:async s=>{const b='https://contract.mexc.com/api/v1/contract',c=s+'_USDT',t=(await get(`${b}/ticker?symbol=${c}`)).data,d=(await get(`${b}/detail?symbol=${c}`)).data;return{oi:F(t.holdVol)*F(d.contractSize),px:F(t.fairPrice),fr:F(t.fundingRate),iv:8}},
+KuCoin:async s=>{const c=(await get(`https://api-futures.kucoin.com/api/v1/contracts/${s=='BTC'?'XBT':s}USDTM`)).data;return{oi:F(c.openInterest)*Math.abs(F(c.multiplier)),px:F(c.markPrice),fr:F(c.fundingFeeRate),iv:F(c.fundingRateGranularity||28800000)/3.6e6}},
+Deribit:async s=>{if(s!='BTC'&&s!='ETH')throw new Error('hanya BTC/ETH');const t=(await get(`https://www.deribit.com/api/v2/public/ticker?instrument_name=${s}-PERPETUAL`)).result,px=F(t.mark_price);return{oi:F(t.open_interest)/px,px,fr:F(t.funding_8h),iv:8}}};
+const snapshot=s=>Promise.all(Object.entries(FUT).map(async([ex,f])=>{try{const r=await f(s);r.ex=ex;r.oiusd=r.oi*r.px;if(!isFinite(r.oiusd))throw new Error('data kosong');return r}catch(e){return{ex,err:String(e.message||e).slice(0,80)}}}));
+
+/* trades untuk CVD: [id, ts_ms, harga, qty_koin, sisi taker +1 beli / -1 jual] */
+const CT={},GM={};
+const TR=[
+['Binance',async(s,m,st)=>{const u=m=='fut'?'https://fapi.binance.com/fapi/v1':'https://api.binance.com/api/v3',d=await get(`${u}/aggTrades?symbol=${s}USDT&limit=1000`+(st.last!=null?`&fromId=${st.last+1}`:''));if(d.length)st.last=d[d.length-1].a;return d.map(x=>[x.a,x.T,F(x.p),F(x.q),x.m?-1:1])},['spot','fut']],
+['Bybit',async(s,m)=>(await get(`https://api.bybit.com/v5/market/recent-trade?category=${m=='fut'?'linear':'spot'}&symbol=${s}USDT&limit=${m=='fut'?1000:60}`)).result.list.map(x=>[x.execId,+x.time,F(x.price),F(x.size),x.side=='Buy'?1:-1]),['spot','fut']],
+['OKX',async(s,m)=>{const i=s+'-USDT'+(m=='fut'?'-SWAP':'');let k=1;if(m=='fut'){if(!CT[i])CT[i]=F((await get(`https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId=${i}`)).data[0].ctVal);k=CT[i]}return(await get(`https://www.okx.com/api/v5/market/trades?instId=${i}&limit=500`)).data.map(x=>[x.tradeId,+x.ts,F(x.px),F(x.sz)*k,x.side=='buy'?1:-1])},['spot','fut']],
+['Bitget',async(s,m)=>(await get((m=='fut'?'https://api.bitget.com/api/v2/mix/market/fills?productType=USDT-FUTURES&':'https://api.bitget.com/api/v2/spot/market/fills?')+`symbol=${s}USDT&limit=100`)).data.map(x=>[x.tradeId,+x.ts,F(x.price),F(x.size),x.side.toLowerCase()=='buy'?1:-1]),['spot','fut']],
+['Gate',async(s,m)=>{if(m=='spot')return(await get(`https://api.gateio.ws/api/v4/spot/trades?currency_pair=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),F(x.amount),x.side=='buy'?1:-1]);
+ if(!GM[s])GM[s]=F((await get(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${s}_USDT`)).quanto_multiplier);return(await get(`https://api.gateio.ws/api/v4/futures/usdt/trades?contract=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),Math.abs(x.size)*GM[s],x.size>0?1:-1])},['spot','fut']],
+['Coinbase',async s=>(await get(`https://api.exchange.coinbase.com/products/${s}-USD/trades?limit=1000`)).map(x=>[x.trade_id,Date.parse(x.time),F(x.price),F(x.size),x.side=='buy'?-1:1]),['spot']]];
+const B={},SEEN={},ST={},ERR={},WATCH={},BUSY={};
+function fresh(k,key){const e=SEEN[k]||(SEEN[k]={q:[],s:new Set()});if(e.s.has(key))return false;e.q.push(key);e.s.add(key);if(e.q.length>8000)e.s.delete(e.q.shift());return true}
+async function poll(sym,m,ex,fn){const k=sym+'|'+m+'|'+ex;if(BUSY[k])return;BUSY[k]=1;try{const tr=await fn(sym,m,ST[k]||(ST[k]={}));delete ERR[k];const bk=B[k]||(B[k]={});
+ for(const[key,ts,px,q,sd]of tr)if(fresh(k,key)){const mn=Math.floor(ts/6e4);(bk[mn]=bk[mn]||[0,0])[sd>0?0:1]+=px*q}
+ const cut=Math.floor(Date.now()/6e4)-1440;for(const mn in bk)if(+mn<cut)delete bk[mn]}catch(e){ERR[k]=String(e.message||e).slice(0,60)}finally{delete BUSY[k]}}
+const jobs=sym=>TR.flatMap(([ex,fn,ms])=>ms.map(m=>poll(sym,m,ex,fn)));
+async function watch(sym){const first=!(sym in WATCH);WATCH[sym]=Date.now();if(first)await Promise.all(jobs(sym))}
+setInterval(()=>{for(const sym in WATCH){if(Date.now()-WATCH[sym]>18e5){delete WATCH[sym];continue}jobs(sym)}},8000);
+async function cvd(sym,m){await watch(sym);const d={},err={};
+ for(const k in B){const[s,mm,ex]=k.split('|');if(s==sym&&mm==m)d[ex]=Object.entries(B[k]).map(([mn,v])=>[+mn,v[0],v[1]]).sort((a,b)=>a[0]-b[0])}
+ for(const k in ERR){const[s,mm,ex]=k.split('|');if(s==sym&&mm==m)err[ex]=ERR[k]}return{d,err}}
+async function histCvd(s,tf){const o={};for(const[m,u]of[['spot','https://api.binance.com/api/v3'],['fut','https://fapi.binance.com/fapi/v1']]){try{o[m]=(await get(`${u}/klines?symbol=${s}USDT&interval=${tf}&limit=500`)).map(x=>[x[0],(2*F(x[9])-F(x[5]))*F(x[4])])}catch(e){o[m]=[]}}return o}
+
+/* heatmap likuidasi (estimasi) */
+async function liq(s,tf){const b='https://fapi.binance.com';let k=await get(`${b}/fapi/v1/klines?symbol=${s}USDT&interval=${tf}&limit=500`),oh=await get(`${b}/futures/data/openInterestHist?symbol=${s}USDT&period=${tf}&limit=500`);
+ const n=Math.min(k.length,oh.length);k=k.slice(-n);oh=oh.slice(-n);const px=F(k[n-1][4]),step=px*.0025,lo=k.map(x=>F(x[3])),hi=k.map(x=>F(x[2])),sLo=Array(n+1).fill(1e18),sHi=Array(n+1).fill(0);
+ for(let i=n-1;i>=0;i--){sLo[i]=Math.min(lo[i],sLo[i+1]);sHi[i]=Math.max(hi[i],sHi[i+1])}
+ const bins={};let prev=F(oh[0].sumOpenInterestValue);
+ for(let i=1;i<n;i++){const cur=F(oh[i].sumOpenInterestValue),d=cur-prev;prev=cur;if(d<=0)continue;const o=F(k[i][1]),c=F(k[i][4]),long=c>=o;
+  for(const[lv,w]of[[5,.2],[10,.3],[25,.25],[50,.15],[100,.1]]){const lp=long?c*(1-1/lv+.005):c*(1+1/lv-.005);if((long&&sLo[i+1]<=lp)||(!long&&sHi[i+1]>=lp)||Math.abs(lp/px-1)>.3)continue;const key=Math.round(lp/step);(bins[key]=bins[key]||[0,0])[long?0:1]+=d*w}}
+ return{px,bins:Object.entries(bins).map(([q,v])=>[q*step,v[0],v[1]]).sort((a,b)=>a[0]-b[0])}}
+
+async function klines(s,tf){const M={Bybit:{'5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'},OKX:{'5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'}};
+ for(const ex of['Binance','Bybit','OKX']){try{let d;
+  if(ex=='Binance')d=(await get(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}USDT&interval=${tf}&limit=300`)).map(x=>[x[0],...x.slice(1,6).map(F)]);
+  else if(ex=='Bybit')d=(await get(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}USDT&interval=${M.Bybit[tf]}&limit=300`)).result.list.reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
+  else d=(await get(`https://www.okx.com/api/v5/market/candles?instId=${s}-USDT-SWAP&bar=${M.OKX[tf]}&limit=300`)).data.reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
+  if(d.length)return{ex,k:d}}catch(e){}}throw new Error('semua exchange gagal untuk kline')}
+const CA={};async function cached(k,ttl,fn){const e=CA[k];if(e&&Date.now()-e[0]<ttl)return e[1];const v=await fn();CA[k]=[Date.now(),v];return v}
+async function api(p){const[n,qs]=p.split('?'),q=new URLSearchParams(qs),s=(q.get('s')||'BTC').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)||'BTC',tf=['5m','15m','1h','4h','1d'].includes(q.get('tf'))?q.get('tf'):'1h';
+ if(n=='snap')return cached('snap'+s,8e3,()=>snapshot(s));
+ if(n=='cvd')return cvd(s,q.get('m')=='spot'?'spot':'fut');
+ if(n=='hcvd')return cached('h'+s+tf,3e4,()=>histCvd(s,tf));
+ if(n=='liq')return cached('l'+s+tf,6e4,()=>liq(s,tf));
+ if(n=='k')return cached('k'+s+tf,2e4,()=>klines(s,tf));
+ throw new Error('endpoint tidak dikenal')}
+/* ===== akhir backend ===== */
+
+const sel=(k,o)=>`<select onchange="tf.${k}=this.value;load()">${o.map(x=>`<option ${tf[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
+function setup(c,h){c.width=c.clientWidth*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);return [x,c.clientWidth,h]}
+function line(id,ss,h=190){const [x,W,H]=setup($('#'+id),h),R=54;let xa=[],ya=[];ss.forEach(s=>s.d.forEach(p=>{xa.push(p[0]);ya.push(p[1])}));
+ if(!xa.length){x.fillStyle='#8b97a6';x.fillText('Belum ada data, tunggu beberapa detik...',10,30);return}
+ const x0=Math.min(...xa),x1=Math.max(...xa)||1,y0=Math.min(...ya),y1=Math.max(...ya),yr=(y1-y0)||1;
+ const X=v=>(v-x0)/((x1-x0)||1)*(W-R-6)+4,Y=v=>H-8-(v-y0)/yr*(H-16);x.font='10px sans-serif';x.fillStyle='#8b97a6';x.strokeStyle='#1f2833';
+ for(let i=0;i<=4;i++){const v=y0+yr*i/4,y=Y(v);x.beginPath();x.moveTo(0,y);x.lineTo(W-R,y);x.stroke();x.fillText(sh(v),W-R+4,y+3)}
+ if(y0<0&&y1>0){x.strokeStyle='#445';x.beginPath();x.moveTo(0,Y(0));x.lineTo(W-R,Y(0));x.stroke()}
+ ss.forEach(s=>{x.strokeStyle=s.c;x.lineWidth=s.w||1.3;x.beginPath();s.d.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke()})}
+const cum=r=>{let s=0;return r.map(a=>[a[0],s+=a[1]])};
+function cvdBlock(d,id,title){const ns=Object.keys(d.d),tot={};ns.forEach(n=>d.d[n].forEach(r=>tot[r[0]]=(tot[r[0]]||0)+r[1]-r[2]));
+ const ts=Object.keys(tot).map(Number).sort((a,b)=>a-b),now=Date.now()/6e4|0;
+ const ss=[{c:'#fff',w:2.2,d:cum(ts.map(t=>[t,tot[t]]))},...ns.map((n,i)=>({c:COL[i%6],d:cum(d.d[n].map(r=>[r[0],r[1]-r[2]]))}))];
+ const w=(n,m)=>d.d[n].filter(r=>r[0]>now-m).reduce((a,r)=>a+r[1]-r[2],0),f=v=>`<td class="${cl(v)}">${sh(v)}</td>`;
+ const er=Object.entries(d.err||{}).map(([k,v])=>`${k}: ${v}`).join(' | ');
+ return [`<h3>${title}</h3><div class="lg m"><span><i style="background:#fff"></i>Total</span>${ns.map((n,i)=>`<span><i style="background:${COL[i%6]}"></i>${n}</span>`).join('')}</div><canvas id="${id}"></canvas>
+ <table><tr><th>Exchange</th><th>5m</th><th>15m</th><th>1j</th><th>Total</th></tr>${ns.map(n=>`<tr><td>${n}</td>${f(w(n,5))}${f(w(n,15))}${f(w(n,60))}${f(w(n,1e9))}</tr>`).join('')}
+ <tr><td><b>Semua</b></td>${f(ns.reduce((a,n)=>a+w(n,5),0))}${f(ns.reduce((a,n)=>a+w(n,15),0))}${f(ns.reduce((a,n)=>a+w(n,60),0))}${f(ns.reduce((a,n)=>a+w(n,1e9),0))}</tr></table>${er?`<small class="e">${er}</small>`:''}`,()=>line(id,ss)]}
+const R={
+async snap(){const d=await api('snap?s='+S),ok=d.filter(x=>!x.err).sort((a,b)=>b.oiusd-a.oiusd),bad=d.filter(x=>x.err);
+ const tot=ok.reduce((a,x)=>a+x.oiusd,0),tc=ok.reduce((a,x)=>a+x.oi,0),fw=ok.reduce((a,x)=>a+x.fr/x.iv*8*x.oiusd,0)/(tot||1);
+ const lx=ok.filter(x=>x.ls!=null),lw=lx.reduce((a,x)=>a+x.ls*x.oiusd,0)/(lx.reduce((a,x)=>a+x.oiusd,0)||1);
+ return [`<div class="cards"><div class="c"><small>Total open interest</small><b>$${sh(tot)}</b><small>${nf(tc,0)} ${S}</small></div>
+ <div class="c"><small>Harga mark</small><b>${ok[0]?nf(ok[0].px,ok[0].px<1?5:2):'-'}</b><small>${ok.length} exchange aktif</small></div>
+ <div class="c"><small>Funding rata-rata (bobot OI, per 8j)</small><b class="${cl(fw)}">${pc(fw)}</b></div>
+ <div class="c"><small>Long / Short (akun)</small><b>${lx.length?`<span class="g">${(lw*100).toFixed(1)}</span> / <span class="r">${((1-lw)*100).toFixed(1)}</span>`:'-'}</b><small>${lx.length} exchange</small></div></div>
+ <h3>Per exchange</h3><div style="overflow-x:auto"><table><tr><th>Exchange</th><th>OI (USD)</th><th>Share</th><th>Funding</th><th>APR</th><th>Long/Short</th></tr>
+ ${ok.map(x=>`<tr><td>${x.ex}</td><td>${sh(x.oiusd)}</td><td>${(x.oiusd/tot*100).toFixed(1)}%</td><td class="${cl(x.fr)}">${pc(x.fr)}<small class="m"> /${x.iv}j</small></td><td class="${cl(x.fr)}">${(x.fr*8760/x.iv*100).toFixed(1)}%</td>
+ <td>${x.ls!=null?`<span class="bar"><i style="width:${x.ls*100}%"></i></span> <small>${(x.ls*100).toFixed(0)}/${(100-x.ls*100).toFixed(0)}</small>`:'<small class="m">n/a</small>'}</td></tr>`).join('')}</table></div>
+ ${bad.length?`<p><small class="m">Tidak tersedia: ${bad.map(x=>x.ex+' ('+x.err+')').join(', ')}</small></p>`:''}<small class="m">Funding = rate periode terakhir. APR = rate x (8760/interval). L/S dari akun trader tiap exchange yang menyediakannya.</small>`]},
+async cvd(){const [sp,fu,hs]=await Promise.all([api('cvd?s='+S+'&m=spot'),api('cvd?s='+S+'&m=fut'),api(`hcvd?s=${S}&tf=${tf.cvd}`)]);
+ const a=cvdBlock(sp,'c1','CVD Spot - gabungan semua exchange (USD)'),b=cvdBlock(fu,'c2','CVD Futures - gabungan semua exchange (USD)');
+ return [a[0]+b[0]+`<h3>CVD historis Binance ${sel('cvd',['5m','15m','1h','4h','1d'])}</h3><div class="lg m"><span><i style="background:#4da3ff"></i>Spot</span><span><i style="background:#f0b90b"></i>Futures</span></div><canvas id="c3"></canvas>
+ <p><small class="m">CVD live dihitung dari trade terbaru tiap exchange sejak server jalan (maks 24 jam). Pada pasar sangat ramai, exchange yang hanya memberi 100-1000 trade terakhir bisa kehilangan sebagian trade, jadi anggap sebagai estimasi. Grafik Binance memakai taker-buy volume kline sehingga akurat dan langsung terisi.</small></p>`,()=>{a[1]();b[1]();line('c3',[{c:'#4da3ff',d:cum(hs.spot||[])},{c:'#f0b90b',d:cum(hs.fut||[])}])}]},
+async heat(){const d=await api(`liq?s=${S}&tf=${tf.liq}`);
+ const bs=d.bins.slice().sort((a,b)=>b[1]+b[2]-a[1]-a[2]).slice(0,6).sort((a,b)=>b[0]-a[0]);
+ return [`<h3>Peta panas likuidasi (estimasi) ${sel('liq',['15m','1h','4h'])}</h3><canvas id="hc"></canvas>
+ <table><tr><th>Level</th><th>Jarak</th><th>Likuidasi</th></tr>${bs.map(b=>`<tr><td>${nf(b[0],b[0]<1?5:2)}</td><td>${((b[0]/d.px-1)*100).toFixed(1)}%</td><td class="${b[1]>b[2]?'r':'g'}">${b[1]>b[2]?'Long':'Short'} $${sh(b[1]+b[2])}</td></tr>`).join('')}</table>
+ <p><small class="m">Estimasi, bukan data likuidasi asli: tiap kenaikan OI Binance dianggap posisi baru (arah = candle naik/turun), disebar ke leverage 5x-100x, lalu dibuang jika harga sudah menyentuh level itu. Merah = likuidasi long, biru = likuidasi short. Terang = banyak.</small></p>`,()=>{
+ const [x,W,H]=setup($('#hc'),420),bn=d.bins,mx=Math.max(...bn.map(b=>b[1]+b[2]),1),lo=Math.min(...bn.map(b=>b[0]),d.px),hi=Math.max(...bn.map(b=>b[0]),d.px),Y=p=>(hi-p)/((hi-lo)||1)*(H-14)+6,bh=Math.max(3,(H-14)/Math.max(bn.length,1)*.9);
+ bn.forEach(b=>{[[b[1],'255,90,60'],[b[2],'60,190,255']].forEach(([v,c])=>{if(v>0){x.fillStyle=`rgba(${c},${.15+.85*v/mx})`;x.fillRect(0,Y(b[0])-bh/2,(W-60)*Math.pow(v/mx,.6),bh)}})});
+ x.strokeStyle='#f0b90b';x.setLineDash([5,4]);x.beginPath();x.moveTo(0,Y(d.px));x.lineTo(W,Y(d.px));x.stroke();x.setLineDash([]);x.fillStyle='#f0b90b';x.font='11px sans-serif';x.fillText(nf(d.px,d.px<1?5:2),W-58,Y(d.px)-3);
+ x.fillStyle='#8b97a6';x.fillText(nf(hi,hi<1?4:0),W-58,12);x.fillText(nf(lo,lo<1?4:0),W-58,H-3)}]},
+async ob(){const d=await api(`k?s=${S}&tf=${tf.ob}`),c=d.k,z=detOB(c),N=110,off=c.length-N,last=c[c.length-1][4];
+ const vis=z.filter(o=>o.end>=off),act=vis.filter(o=>!o.m).sort((a,b)=>Math.abs(a.top-last)-Math.abs(b.top-last));
+ return [`<h3>Order block ${sel('ob',['5m','15m','1h','4h','1d'])} <small class="m">sumber: ${d.ex}</small></h3><canvas id="oc"></canvas>
+ <div class="lg m"><span><i style="background:#26a069"></i>Bullish OB</span><span><i style="background:#ef5350"></i>Bearish OB</span><span>pudar = sudah termitigasi</span></div>
+ <h3>OB aktif terdekat</h3><table><tr><th>Tipe</th><th>Zona</th><th>Jarak</th></tr>${act.slice(0,6).map(o=>`<tr><td class="${o.t=='b'?'g':'r'}">${o.t=='b'?'Bullish':'Bearish'}</td><td>${nf(o.bot,o.bot<1?5:2)} - ${nf(o.top,o.top<1?5:2)}</td><td>${((((o.top+o.bot)/2)/last-1)*100).toFixed(2)}%</td></tr>`).join('')||'<tr><td colspan=3 class="m">Tidak ada OB aktif di rentang ini</td></tr>'}</table>
+ <p><small class="m">Deteksi otomatis: candle terakhir berlawanan arah sebelum dorongan kuat (&ge;1.8x ATR dan break high/low candle itu dalam 3 candle). Zona hilang aktif jika harga close menembusnya. Ini alat bantu, bukan sinyal.</small></p>`,()=>{
+ const v=c.slice(-N),[x,W,H]=setup($('#oc'),380);let hi=Math.max(...v.map(a=>a[2])),lo=Math.min(...v.map(a=>a[3]));const pd=(hi-lo)*.05;hi+=pd;lo-=pd;
+ const Y=p=>(hi-p)/(hi-lo)*H,bw=(W-56)/N;
+ vis.forEach(o=>{const x0=Math.max(0,(o.i-off)*bw),x1=(o.end-off)*bw+bw;x.fillStyle=(o.t=='b'?'rgba(38,166,105,':'rgba(239,83,80,')+(o.m?'.12)':'.35)');x.fillRect(x0,Y(o.top),x1-x0,Math.max(2,Y(o.bot)-Y(o.top)))});
+ v.forEach((a,i)=>{const u=a[4]>=a[1],cx=i*bw+bw/2;x.strokeStyle=x.fillStyle=u?'#26a69a':'#ef5350';x.beginPath();x.moveTo(cx,Y(a[2]));x.lineTo(cx,Y(a[3]));x.stroke();const t=Y(Math.max(a[1],a[4]));x.fillRect(cx-bw*.35,t,bw*.7,Math.max(1,Y(Math.min(a[1],a[4]))-t))});
+ x.font='10px sans-serif';x.fillStyle='#8b97a6';for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4;x.fillText(nf(p,p<1?5:p<100?3:1),W-54,Y(p)+3)}
+ x.strokeStyle='#f0b90b';x.setLineDash([4,3]);x.beginPath();x.moveTo(0,Y(last));x.lineTo(W-56,Y(last));x.stroke();x.setLineDash([])}]}};
+function detOB(c){const n=c.length,tr=c.map((a,i)=>i?Math.max(a[2]-a[3],Math.abs(a[2]-c[i-1][4]),Math.abs(a[3]-c[i-1][4])):a[2]-a[3]),
+ atr=tr.map((_,i)=>{const s=tr.slice(Math.max(0,i-13),i+1);return s.reduce((a,b)=>a+b,0)/s.length}),z=[];let last=-9;
+ for(let i=1;i<n-3;i++){if(i-last<3)continue;const a=c[i],nx=c.slice(i+1,i+4),mc=Math.max(...nx.map(b=>b[4])),lc=Math.min(...nx.map(b=>b[4])),mh=Math.max(...nx.map(b=>b[2])),ml=Math.min(...nx.map(b=>b[3]));let t=null;
+  if(a[4]<a[1]&&mc>a[2]&&mh-a[3]>=1.8*atr[i])t='b';else if(a[4]>a[1]&&lc<a[3]&&a[2]-ml>=1.8*atr[i])t='s';if(!t)continue;
+  const o={i,t,top:a[2],bot:a[3],end:n-1,m:false};for(let j=i+4;j<n;j++)if(t=='b'?c[j][4]<o.bot:c[j][4]>o.top){o.end=j;o.m=true;break}z.push(o);last=i}return z}
+let seq=0;async function load(){const t=T,q=++seq;try{const h=await R[t]();if(t==T&&q==seq){$('#v').innerHTML=h[0];h[1]&&h[1]();$('#st').textContent=S+' - '+new Date().toLocaleTimeString()}}catch(e){if(q==seq)$('#v').innerHTML='<p class="e">Gagal ambil data: '+e.message+'</p>'}}
+$('#tabs').innerHTML=TABS.map(t=>`<button id="b_${t[0]}" onclick="T='${t[0]}';document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));this.classList.add('on');load()">${t[1]}</button>`).join('');$('#b_snap').classList.add('on');
+load();setInterval(()=>{if(!document.hidden)load()},T=='snap'?15000:20000);
+</script></body></html>
