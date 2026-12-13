@@ -1,2 +1,5 @@
-node_modules
-android
+node_modules/
+*.apk
+dist/
+.DS_Store
+# android/.gitignore mengurus file build Android; keystore di ci/ SENGAJA di-commit

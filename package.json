@@ -1,1 +1,17 @@
-{"name":"derivatif","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.2.0","@capacitor/core":"^6.2.0"},"devDependencies":{"@capacitor/cli":"^6.2.0"}}
+{
+  "name": "derivatif",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Dashboard derivatif crypto (OI, funding, CVD, likuidasi, order block) - Capacitor Android",
+  "scripts": {
+    "sync": "cap sync android",
+    "icons": "python3 scripts/make-icons.py"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

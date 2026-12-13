@@ -1,102 +1,333 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d1117"><title>Derivatif</title>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="color-scheme" content="dark">
+<title>Derivatif</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#d7dde5;font:14px/1.45 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;background:#0d1117;border-bottom:1px solid #222b36;padding:8px 10px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:#0d1117;color:#d7dde5;font:14px/1.45 system-ui,sans-serif;overscroll-behavior-y:contain}
+header{position:sticky;top:0;z-index:5;background:#0d1117;border-bottom:1px solid #222b36;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-input,select{background:#161c24;color:#fff;border:1px solid #2c3745;border-radius:6px;padding:6px 8px;font:inherit}input{width:90px;text-transform:uppercase}
-.tabs button{background:none;border:0;color:#8b97a6;padding:8px 10px;font:inherit;border-bottom:2px solid transparent}.tabs button.on{color:#f0b90b;border-color:#f0b90b}
-main{padding:10px;max-width:900px;margin:auto}h3{margin:16px 0 6px;font-size:15px}small,.m{color:#8b97a6}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{background:#161c24;border-radius:8px;padding:10px}.c b{display:block;font-size:19px;color:#fff}
-table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid #1f2833;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:#8b97a6;font-weight:500}
-.g{color:#26a69a}.r{color:#ef5350}.bar{display:inline-block;width:70px;height:8px;background:#ef5350;border-radius:4px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:#26a69a}
-canvas{width:100%;display:block;background:#10151c;border-radius:8px}.e{color:#ef5350}.lg span{margin-right:10px;white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
-</style></head><body>
-<header><div class="row"><input id="sym" value="BTC" list="cs" onchange="S=this.value.trim().toUpperCase()||'BTC';load()"><datalist id="cs"><option>BTC<option>ETH<option>SOL<option>BNB<option>XRP<option>DOGE<option>SUI<option>LINK</datalist>
-<span class="m" id="st"></span></div><div class="tabs row" id="tabs"></div></header><main id="v">Memuat...</main>
+input,select,.btn{background:#161c24;color:#fff;border:1px solid #2c3745;border-radius:6px;padding:6px 8px;font:inherit}
+input{width:130px;text-transform:uppercase}
+.btn{cursor:pointer}.btn:active{background:#222b36}
+#st{flex:1;text-align:right}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:0}.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:none;border:0;color:#8b97a6;padding:8px 10px;font:inherit;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:#f0b90b;border-color:#f0b90b}
+main{padding:10px;max-width:900px;margin:auto;padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+h3{margin:16px 0 6px;font-size:15px}
+small,.m{color:#8b97a6}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c{background:#161c24;border-radius:8px;padding:10px}.c b{display:block;font-size:19px;color:#fff}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 4px;border-bottom:1px solid #1f2833;text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:#8b97a6;font-weight:500}
+.g{color:#26a69a}.r{color:#ef5350}.e{color:#ef5350}
+.bar{display:inline-block;width:70px;height:8px;background:#ef5350;border-radius:4px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:#26a69a}
+canvas{width:100%;display:block;background:#10151c;border-radius:8px}
+.lg span{margin-right:10px;white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.banner{background:#4a1d1d;color:#ffb4b0;padding:6px 10px;text-align:center;font-size:13px}
+.banner[hidden]{display:none}
+.scroll{overflow-x:auto}
+#q{width:100%;margin-bottom:6px}
+th[data-sort]{cursor:pointer}th.on{color:#f0b90b}
+tr[data-coin]{cursor:pointer}tr[data-coin]:active{background:#222b36}
+#more{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <input id="sym" value="BTC" list="cs" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Simbol koin">
+    <datalist id="cs"></datalist>
+    <button class="btn" id="rf" aria-label="Segarkan">&#8635;</button>
+    <span class="m" id="st"></span>
+  </div>
+  <div class="tabs row" id="tabs"></div>
+</header>
+<div class="banner" id="net" hidden>Tidak ada koneksi internet</div>
+<main id="v">Memuat...</main>
+
 <script>
-const $=s=>document.querySelector(s);let S='BTC',T='snap',tf={cvd:'1h',liq:'1h',ob:'1h'};
-const TABS=[['snap','Ringkasan'],['cvd','CVD'],['heat','Heatmap'],['ob','Order Block']],COL=['#f0b90b','#4da3ff','#ff7a45','#a06cd5','#26a69a','#e91e63'];
-const nf=(x,d=2)=>x==null?'-':(+x).toLocaleString('en-US',{maximumFractionDigits:d});
+'use strict';
+/* =====================================================================
+   Derivatif - dashboard derivatif crypto (OI, funding, CVD, likuidasi, OB)
+   Semua data diambil langsung dari API publik exchange di dalam app.
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const F=parseFloat;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=2)=>x==null||!isFinite(x)?'-':(+x).toLocaleString('en-US',{maximumFractionDigits:d});
 const sh=x=>{const a=Math.abs(x);return (x<0?'-':'')+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(2))};
 const cl=x=>x>=0?'g':'r',pc=(x,d=4)=>(x*100).toFixed(d)+'%';
-/* ===== BACKEND: jalan di dalam app, panggil API publik exchange langsung (CapacitorHttp menembus CORS) ===== */
-const F=parseFloat;
-async function get(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
-const nt=async f=>{try{return await f()}catch(e){}};
-const FUT={
-Binance:async s=>{const p=s+'USDT',b='https://fapi.binance.com',pi=await get(`${b}/fapi/v1/premiumIndex?symbol=${p}`),r={oi:F((await get(`${b}/fapi/v1/openInterest?symbol=${p}`)).openInterest),px:F(pi.markPrice),fr:F(pi.lastFundingRate),iv:8};
- await nt(async()=>{const x=(await get(`${b}/fapi/v1/fundingInfo`)).find(x=>x.symbol==p);if(x)r.iv=F(x.fundingIntervalHours)});
- await nt(async()=>{r.ls=F((await get(`${b}/futures/data/globalLongShortAccountRatio?symbol=${p}&period=5m&limit=1`))[0].longAccount)});return r},
-Bybit:async s=>{const p=s+'USDT',b='https://api.bybit.com/v5/market',t=(await get(`${b}/tickers?category=linear&symbol=${p}`)).result.list[0],r={oi:F(t.openInterest),px:F(t.markPrice),fr:F(t.fundingRate),iv:F(t.fundingIntervalHour||8)};
- await nt(async()=>{r.ls=F((await get(`${b}/account-ratio?category=linear&symbol=${p}&period=5min&limit=1`)).result.list[0].buyRatio)});return r},
-OKX:async s=>{const b='https://www.okx.com/api/v5',i=s+'-USDT-SWAP',o=(await get(`${b}/public/open-interest?instType=SWAP&instId=${i}`)).data[0],fr=(await get(`${b}/public/funding-rate?instId=${i}`)).data[0],px=F((await get(`${b}/public/mark-price?instType=SWAP&instId=${i}`)).data[0].markPx),r={oi:F(o.oiCcy),px,fr:F(fr.fundingRate),iv:(F(fr.nextFundingTime)-F(fr.fundingTime))/3.6e6||8};
- await nt(async()=>{const q=F((await get(`${b}/rubik/stat/contracts/long-short-account-ratio?ccy=${s}&period=5m`)).data[0][1]);r.ls=q/(1+q)});return r},
-Bitget:async s=>{const b='https://api.bitget.com/api/v2/mix/market',p=s+'USDT',q=`symbol=${p}&productType=USDT-FUTURES`,t=(await get(`${b}/ticker?${q}`)).data[0],r={oi:F((await get(`${b}/open-interest?${q}`)).data.openInterestList[0].size),px:F(t.markPrice),fr:F(t.fundingRate),iv:8};
- await nt(async()=>{const l=F((await get(`${b}/account-long-short?symbol=${p}&period=5m`)).data[0].longAccountRatio);r.ls=l>1?l/100:l});return r},
-Gate:async s=>{const c=await get(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${s}_USDT`),r={oi:F(c.position_size)*F(c.quanto_multiplier),px:F(c.mark_price),fr:F(c.funding_rate),iv:F(c.funding_interval||28800)/3600};
- await nt(async()=>{const l=await get(`https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=${s}_USDT&interval=5m&limit=1`),q=F(l[l.length-1].lsr_account);r.ls=q/(1+q)});return r},
-HTX:async s=>{const b='https://api.hbdm.com/linear-swap-api/v1',c=s+'-USDT',o=(await get(`${b}/swap_open_interest?contract_code=${c}`)).data[0];return{oi:F(o.amount),px:F(o.value)/F(o.amount),fr:F((await get(`${b}/swap_funding_rate?contract_code=${c}`)).data.funding_rate),iv:8}},
-MEXC:async s=>{const b='https://contract.mexc.com/api/v1/contract',c=s+'_USDT',t=(await get(`${b}/ticker?symbol=${c}`)).data,d=(await get(`${b}/detail?symbol=${c}`)).data;return{oi:F(t.holdVol)*F(d.contractSize),px:F(t.fairPrice),fr:F(t.fundingRate),iv:8}},
-KuCoin:async s=>{const c=(await get(`https://api-futures.kucoin.com/api/v1/contracts/${s=='BTC'?'XBT':s}USDTM`)).data;return{oi:F(c.openInterest)*Math.abs(F(c.multiplier)),px:F(c.markPrice),fr:F(c.fundingFeeRate),iv:F(c.fundingRateGranularity||28800000)/3.6e6}},
-Deribit:async s=>{if(s!='BTC'&&s!='ETH')throw new Error('hanya BTC/ETH');const t=(await get(`https://www.deribit.com/api/v2/public/ticker?instrument_name=${s}-PERPETUAL`)).result,px=F(t.mark_price);return{oi:F(t.open_interest)/px,px,fr:F(t.funding_8h),iv:8}}};
-const snapshot=s=>Promise.all(Object.entries(FUT).map(async([ex,f])=>{try{const r=await f(s);r.ex=ex;r.oiusd=r.oi*r.px;if(!isFinite(r.oiusd))throw new Error('data kosong');return r}catch(e){return{ex,err:String(e.message||e).slice(0,80)}}}));
+const pxd=p=>p>=100?2:p>=1?4:p>0?Math.min(14,Math.ceil(-Math.log10(p))+3):2;
+const hms=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const errMsg=e=>{const m=String(e&&e.message||e);return /failed to fetch|networkerror|load failed|network request failed/i.test(m)?'gagal terhubung':m.slice(0,80)};
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
 
-/* trades untuk CVD: [id, ts_ms, harga, qty_koin, sisi taker +1 beli / -1 jual] */
+/* ---------- pengaturan tersimpan ---------- */
+const TABS=[['scr','Screener'],['snap','Ringkasan'],['cvd','CVD'],['heat','Heatmap'],['ob','Order Block'],['lq','Likuidasi']];
+const TFS=['5m','15m','1h','4h','1d'],LIQ_TFS=['15m','1h','4h'];
+const COL=['#f0b90b','#4da3ff','#ff7a45','#a06cd5','#26a69a','#e91e63'];
+const REFRESH={scr:30000,snap:10000,cvd:10000,heat:60000,ob:30000,lq:4000};
+/* KNOWN = semua koin hasil screener; nama persis tidak boleh dipotong (mis. PYUSD) */
+const KNOWN=new Set(store.get('drv_coins',[]));
+function cleanSym(v){let s=String(v||'').toUpperCase().replace(/[^\p{L}\p{N}]/gu,'');if(KNOWN.has(s))return s;s=s.replace(/(USDT|USDC|PERP|USD)$/,m=>s.length>m.length+1?'':m);return s.slice(0,24)||'BTC'}
+const cfg=store.get('drv_cfg1',{});
+let S=cleanSym(cfg.s||'BTC'),T=TABS.some(t=>t[0]==cfg.t)?cfg.t:'snap';
+const tf=Object.assign({cvd:'1h',liq:'1h',ob:'1h'},cfg.tf||{});
+if(!TFS.includes(tf.cvd))tf.cvd='1h';if(!LIQ_TFS.includes(tf.liq))tf.liq='1h';if(!TFS.includes(tf.ob))tf.ob='1h';
+const saveCfg=()=>store.set('drv_cfg1',{s:S,t:T,tf});
+
+/* ---------- HTTP ---------- */
+/* timeout 9 dtk: tanpa ini koneksi yang menggantung tidak pernah dilepas */
+async function get(u,ms=9000){
+  const ac=typeof AbortController!='undefined'?new AbortController():null;let to;
+  const t=new Promise((_,rej)=>{to=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}rej(new Error('timeout'))},ms)});
+  try{
+    const r=await Promise.race([fetch(u,ac?{signal:ac.signal}:undefined),t]);
+    if(!r.ok)throw new Error('HTTP '+r.status+(r.status==451||r.status==403?' (diblokir wilayah?)':''));
+    try{return await Promise.race([r.json(),t])}
+    catch(e){if(e instanceof SyntaxError)throw new Error('respons bukan JSON');throw e}
+  }finally{clearTimeout(to)}
+}
+const opt=f=>f().catch(()=>null);
+const one=(a,m='data kosong')=>{if(!Array.isArray(a)||!a.length)throw new Error(m);return a[0]};
+const CA={};async function cached(k,ttl,fn){const e=CA[k];if(e&&Date.now()-e[0]<ttl)return e[1];const v=await fn();CA[k]=[Date.now(),v];return v}
+/* pembungkus: cek kode error di body (banyak exchange balas HTTP 200 + kode error) */
+const bybit=async u=>{const j=await get(u);if(Number(j.retCode)!==0)throw new Error(j.retMsg||'error');return j.result};
+const okx=async u=>{const j=await get(u);if(String(j.code)!=='0')throw new Error(j.msg||'OKX '+j.code);return j.data};
+const bitget=async u=>{const j=await get(u);if(String(j.code)!=='00000')throw new Error(j.msg||'Bitget '+j.code);return j.data};
+const htx=async u=>{const j=await get(u);if(j.status!=='ok')throw new Error(j.err_msg||'HTX error');return j.data};
+const mexc=async u=>{const j=await get(u);if(j.success===false)throw new Error(j.message||'MEXC error');return j.data};
+const kucoin=async u=>{const j=await get(u);if(String(j.code)!=='200000')throw new Error(j.msg||'KuCoin '+j.code);return j.data};
+
+/* ---------- snapshot futures: OI, funding, long/short ---------- */
+const FUT={
+Binance:async s=>{const p=s+'USDT',b='https://fapi.binance.com',
+ [pi,oi,fi,ls]=await Promise.all([get(`${b}/fapi/v1/premiumIndex?symbol=${p}`),get(`${b}/fapi/v1/openInterest?symbol=${p}`),
+  opt(()=>cached('bfi',36e5,()=>get(`${b}/fapi/v1/fundingInfo`))),
+  opt(()=>get(`${b}/futures/data/globalLongShortAccountRatio?symbol=${p}&period=5m&limit=1`))]),
+ r={oi:F(oi.openInterest),px:F(pi.markPrice),fr:F(pi.lastFundingRate),iv:8},x=Array.isArray(fi)&&fi.find(x=>x.symbol==p);
+ if(x)r.iv=F(x.fundingIntervalHours)||8;if(Array.isArray(ls)&&ls[0])r.ls=F(ls[0].longAccount);return r},
+Bybit:async s=>{const p=s+'USDT',b='https://api.bybit.com/v5/market',
+ [t,ls]=await Promise.all([bybit(`${b}/tickers?category=linear&symbol=${p}`),opt(()=>bybit(`${b}/account-ratio?category=linear&symbol=${p}&period=5min&limit=1`))]),
+ x=one(t.list),r={oi:F(x.openInterest),px:F(x.markPrice),fr:F(x.fundingRate),iv:F(x.fundingIntervalHour)||8};
+ if(ls&&ls.list&&ls.list[0])r.ls=F(ls.list[0].buyRatio);return r},
+OKX:async s=>{const b='https://www.okx.com/api/v5',i=s+'-USDT-SWAP',
+ [o,fr,mp,ls]=await Promise.all([okx(`${b}/public/open-interest?instType=SWAP&instId=${i}`),okx(`${b}/public/funding-rate?instId=${i}`),okx(`${b}/public/mark-price?instType=SWAP&instId=${i}`),
+  opt(()=>okx(`${b}/rubik/stat/contracts/long-short-account-ratio?ccy=${s}&period=5m`))]),
+ O=one(o),R=one(fr),r={oi:F(O.oiCcy),px:F(one(mp).markPx),fr:F(R.fundingRate),iv:(F(R.nextFundingTime)-F(R.fundingTime))/3.6e6||8};
+ if(Array.isArray(ls)&&ls[0]){const q=F(ls[0][1]);r.ls=q/(1+q)}return r},
+Bitget:async s=>{const b='https://api.bitget.com/api/v2/mix/market',p=s+'USDT',q=`symbol=${p}&productType=USDT-FUTURES`,
+ [t,o,l]=await Promise.all([bitget(`${b}/ticker?${q}`),bitget(`${b}/open-interest?${q}`),opt(()=>bitget(`${b}/account-long-short?symbol=${p}&period=5m`))]),
+ T0=one(t),r={oi:F(one(o.openInterestList).size),px:F(T0.markPrice),fr:F(T0.fundingRate),iv:8};
+ if(Array.isArray(l)&&l[0]){const v=F(l[0].longAccountRatio);r.ls=v>1?v/100:v}return r},
+Gate:async s=>{const b='https://api.gateio.ws/api/v4/futures/usdt',
+ [c,l]=await Promise.all([get(`${b}/contracts/${s}_USDT`),opt(()=>get(`${b}/contract_stats?contract=${s}_USDT&interval=5m&limit=1`))]),
+ r={oi:F(c.position_size)*F(c.quanto_multiplier),px:F(c.mark_price),fr:F(c.funding_rate),iv:F(c.funding_interval||28800)/3600};
+ if(Array.isArray(l)&&l.length){const q=F(l[l.length-1].lsr_account);if(isFinite(q))r.ls=q/(1+q)}return r},
+HTX:async s=>{const b='https://api.hbdm.com/linear-swap-api/v1',c=s+'-USDT',
+ [o,f]=await Promise.all([htx(`${b}/swap_open_interest?contract_code=${c}`),htx(`${b}/swap_funding_rate?contract_code=${c}`)]),O=one(o);
+ return{oi:F(O.amount),px:F(O.value)/F(O.amount),fr:F(f.funding_rate),iv:8}},
+MEXC:async s=>{const b='https://contract.mexc.com/api/v1/contract',c=s+'_USDT',
+ [t,d]=await Promise.all([mexc(`${b}/ticker?symbol=${c}`),mexc(`${b}/detail?symbol=${c}`)]);
+ return{oi:F(t.holdVol)*F(d.contractSize),px:F(t.fairPrice),fr:F(t.fundingRate),iv:8}},
+KuCoin:async s=>{const c=await kucoin(`https://api-futures.kucoin.com/api/v1/contracts/${s=='BTC'?'XBT':s}USDTM`);
+ return{oi:F(c.openInterest)*Math.abs(F(c.multiplier)),px:F(c.markPrice),fr:F(c.fundingFeeRate),iv:F(c.fundingRateGranularity||28800000)/3.6e6}},
+Deribit:async s=>{if(s!='BTC'&&s!='ETH')throw new Error('hanya BTC/ETH');
+ const j=await get(`https://www.deribit.com/api/v2/public/ticker?instrument_name=${s}-PERPETUAL`);if(j.error)throw new Error(j.error.message||'Deribit error');
+ const t=j.result,px=F(t.mark_price);return{oi:F(t.open_interest)/px,px,fr:F(t.funding_8h),iv:8}}};
+const snapshot=s=>Promise.all(Object.entries(FUT).map(async([ex,f])=>{try{const r=await f(s);r.ex=ex;r.oiusd=r.oi*r.px;if(!isFinite(r.oiusd))throw new Error('data kosong');return r}catch(e){return{ex,err:errMsg(e)}}}));
+
+/* ---------- trade live untuk CVD ----------
+   tiap trade: [id, ts_ms, harga, qty_koin, sisi taker +1 beli / -1 jual] */
 const CT={},GM={};
 const TR=[
-['Binance',async(s,m,st)=>{const u=m=='fut'?'https://fapi.binance.com/fapi/v1':'https://api.binance.com/api/v3',d=await get(`${u}/aggTrades?symbol=${s}USDT&limit=1000`+(st.last!=null?`&fromId=${st.last+1}`:''));if(d.length)st.last=d[d.length-1].a;return d.map(x=>[x.a,x.T,F(x.p),F(x.q),x.m?-1:1])},['spot','fut']],
-['Bybit',async(s,m)=>(await get(`https://api.bybit.com/v5/market/recent-trade?category=${m=='fut'?'linear':'spot'}&symbol=${s}USDT&limit=${m=='fut'?1000:60}`)).result.list.map(x=>[x.execId,+x.time,F(x.price),F(x.size),x.side=='Buy'?1:-1]),['spot','fut']],
-['OKX',async(s,m)=>{const i=s+'-USDT'+(m=='fut'?'-SWAP':'');let k=1;if(m=='fut'){if(!CT[i])CT[i]=F((await get(`https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId=${i}`)).data[0].ctVal);k=CT[i]}return(await get(`https://www.okx.com/api/v5/market/trades?instId=${i}&limit=500`)).data.map(x=>[x.tradeId,+x.ts,F(x.px),F(x.sz)*k,x.side=='buy'?1:-1])},['spot','fut']],
-['Bitget',async(s,m)=>(await get((m=='fut'?'https://api.bitget.com/api/v2/mix/market/fills?productType=USDT-FUTURES&':'https://api.bitget.com/api/v2/spot/market/fills?')+`symbol=${s}USDT&limit=100`)).data.map(x=>[x.tradeId,+x.ts,F(x.price),F(x.size),x.side.toLowerCase()=='buy'?1:-1]),['spot','fut']],
-['Gate',async(s,m)=>{if(m=='spot')return(await get(`https://api.gateio.ws/api/v4/spot/trades?currency_pair=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),F(x.amount),x.side=='buy'?1:-1]);
- if(!GM[s])GM[s]=F((await get(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${s}_USDT`)).quanto_multiplier);return(await get(`https://api.gateio.ws/api/v4/futures/usdt/trades?contract=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),Math.abs(x.size)*GM[s],x.size>0?1:-1])},['spot','fut']],
+['Binance',async(s,m,st)=>{
+  const u=m=='fut'?'https://fapi.binance.com/fapi/v1':'https://api.binance.com/api/v3',pg=()=>get(`${u}/aggTrades?symbol=${s}USDT&limit=1000`+(st.last!=null?`&fromId=${st.last+1}`:''));
+  let d=await pg(),out=[];
+  /* ketinggalan >3 menit (mis. app di background) -> lompat ke trade terbaru, jangan ngejar backlog */
+  if(st.last!=null&&d.length&&Date.now()-d[0].T>18e4){st.last=null;d=await pg()}
+  /* kalau 1000 trade penuh berarti masih ada sisa: ambil halaman berikutnya (maks 5) supaya tidak tertinggal di pasar ramai */
+  for(let n=0;;n++){
+    if(!d.length)break;st.last=d[d.length-1].a;
+    for(const x of d)out.push([x.a,x.T,F(x.p),F(x.q),x.m?-1:1]);
+    if(d.length<1000||n>=4)break;d=await pg();
+  }
+  return out},['spot','fut']],
+['Bybit',async(s,m)=>(await bybit(`https://api.bybit.com/v5/market/recent-trade?category=${m=='fut'?'linear':'spot'}&symbol=${s}USDT&limit=${m=='fut'?1000:60}`)).list.map(x=>[x.execId,+x.time,F(x.price),F(x.size),x.side=='Buy'?1:-1]),['spot','fut']],
+['OKX',async(s,m)=>{const i=s+'-USDT'+(m=='fut'?'-SWAP':'');let k=1;
+  if(m=='fut'){if(!CT[i])CT[i]=F(one(await okx(`https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId=${i}`)).ctVal);k=CT[i]}
+  return(await okx(`https://www.okx.com/api/v5/market/trades?instId=${i}&limit=500`)).map(x=>[x.tradeId,+x.ts,F(x.px),F(x.sz)*k,x.side=='buy'?1:-1])},['spot','fut']],
+['Bitget',async(s,m)=>(await bitget((m=='fut'?'https://api.bitget.com/api/v2/mix/market/fills?productType=USDT-FUTURES&':'https://api.bitget.com/api/v2/spot/market/fills?')+`symbol=${s}USDT&limit=100`)).map(x=>[x.tradeId,+x.ts,F(x.price),F(x.size),String(x.side).toLowerCase()=='buy'?1:-1]),['spot','fut']],
+['Gate',async(s,m)=>{
+  if(m=='spot')return(await get(`https://api.gateio.ws/api/v4/spot/trades?currency_pair=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),F(x.amount),x.side=='buy'?1:-1]);
+  if(!GM[s])GM[s]=F((await get(`https://api.gateio.ws/api/v4/futures/usdt/contracts/${s}_USDT`)).quanto_multiplier);
+  return(await get(`https://api.gateio.ws/api/v4/futures/usdt/trades?contract=${s}_USDT&limit=1000`)).map(x=>[x.id,Math.round(F(x.create_time_ms)),F(x.price),Math.abs(x.size)*GM[s],x.size>0?1:-1])},['spot','fut']],
+/* Coinbase: 'side' = sisi maker, jadi taker kebalikannya */
 ['Coinbase',async s=>(await get(`https://api.exchange.coinbase.com/products/${s}-USD/trades?limit=1000`)).map(x=>[x.trade_id,Date.parse(x.time),F(x.price),F(x.size),x.side=='buy'?-1:1]),['spot']]];
-const B={},SEEN={},ST={},ERR={},WATCH={},BUSY={};
+
+const B={},SEEN={},ST={},ERR={},WATCH={},WINIT={},BUSY={},FLOOR={};
 function fresh(k,key){const e=SEEN[k]||(SEEN[k]={q:[],s:new Set()});if(e.s.has(key))return false;e.q.push(key);e.s.add(key);if(e.q.length>8000)e.s.delete(e.q.shift());return true}
-async function poll(sym,m,ex,fn){const k=sym+'|'+m+'|'+ex;if(BUSY[k])return;BUSY[k]=1;try{const tr=await fn(sym,m,ST[k]||(ST[k]={}));delete ERR[k];const bk=B[k]||(B[k]={});
- for(const[key,ts,px,q,sd]of tr)if(fresh(k,key)){const mn=Math.floor(ts/6e4);(bk[mn]=bk[mn]||[0,0])[sd>0?0:1]+=px*q}
- const cut=Math.floor(Date.now()/6e4)-1440;for(const mn in bk)if(+mn<cut)delete bk[mn]}catch(e){ERR[k]=String(e.message||e).slice(0,60)}finally{delete BUSY[k]}}
+async function poll(sym,m,ex,fn){const k=sym+'|'+m+'|'+ex;if(BUSY[k])return;BUSY[k]=1;
+ try{const tr=await fn(sym,m,ST[k]||(ST[k]={}));delete ERR[k];const bk=B[k]||(B[k]={}),fl=FLOOR[k]==null?-1:FLOOR[k];
+  for(const[key,ts,px,q,sd]of tr){const mn=Math.floor(ts/6e4);if(!isFinite(mn)||mn<=fl||!isFinite(px*q))continue;if(fresh(k,key))(bk[mn]=bk[mn]||[0,0])[sd>0?0:1]+=px*q}
+  const cut=Math.floor(Date.now()/6e4)-1440;for(const mn in bk)if(+mn<cut)delete bk[mn]}
+ catch(e){ERR[k]=errMsg(e)}finally{delete BUSY[k]}}
 const jobs=sym=>TR.flatMap(([ex,fn,ms])=>ms.map(m=>poll(sym,m,ex,fn)));
-async function watch(sym){const first=!(sym in WATCH);WATCH[sym]=Date.now();if(first)await Promise.all(jobs(sym))}
-setInterval(()=>{for(const sym in WATCH){if(Date.now()-WATCH[sym]>18e5){delete WATCH[sym];continue}jobs(sym)}},8000);
+/* satu promise inisialisasi per simbol -> spot & futures sama-sama menunggu data pertama */
+function watch(sym){WATCH[sym]=Date.now();return WINIT[sym]||(WINIT[sym]=Promise.all(jobs(sym)))}
+function unwatch(sym){delete WATCH[sym];delete WINIT[sym];for(const k of Object.keys(B))if(k.startsWith(sym+'|')){delete B[k];delete SEEN[k];delete ST[k];delete ERR[k];delete FLOOR[k]}}
+setInterval(()=>{if(document.hidden)return;const now=Date.now();for(const sym in WATCH){if(sym!==S&&now-WATCH[sym]>6e5){unwatch(sym);continue}jobs(sym)}},8000);
 async function cvd(sym,m){await watch(sym);const d={},err={};
  for(const k in B){const[s,mm,ex]=k.split('|');if(s==sym&&mm==m)d[ex]=Object.entries(B[k]).map(([mn,v])=>[+mn,v[0],v[1]]).sort((a,b)=>a[0]-b[0])}
  for(const k in ERR){const[s,mm,ex]=k.split('|');if(s==sym&&mm==m)err[ex]=ERR[k]}return{d,err}}
+/* simpan/pulihkan CVD supaya tidak hilang waktu app ditutup (hanya simbol aktif, maks 24 jam) */
+const PKEY='drv_cvd1';
+function saveCvd(){const o={t:Date.now(),s:S,b:{}};for(const k in B)if(k.startsWith(S+'|'))o.b[k]=B[k];if(Object.keys(o.b).length)store.set(PKEY,o)}
+function restoreCvd(sym){const o=store.get(PKEY,null);if(!o||o.s!==sym||!o.b||Date.now()-o.t>864e5)return;
+ const cut=Math.floor(Date.now()/6e4)-1440,trim=Math.floor(o.t/6e4)-3;
+ for(const k in o.b){const m={};for(const mn in o.b[k])if(+mn<=trim&&+mn>=cut)m[mn]=o.b[k][mn];B[k]=Object.assign(m,B[k]||{});FLOOR[k]=trim}}
 async function histCvd(s,tf){const o={};for(const[m,u]of[['spot','https://api.binance.com/api/v3'],['fut','https://fapi.binance.com/fapi/v1']]){try{o[m]=(await get(`${u}/klines?symbol=${s}USDT&interval=${tf}&limit=500`)).map(x=>[x[0],(2*F(x[9])-F(x[5]))*F(x[4])])}catch(e){o[m]=[]}}return o}
 
-/* heatmap likuidasi (estimasi) */
-async function liq(s,tf){const b='https://fapi.binance.com';let k=await get(`${b}/fapi/v1/klines?symbol=${s}USDT&interval=${tf}&limit=500`),oh=await get(`${b}/futures/data/openInterestHist?symbol=${s}USDT&period=${tf}&limit=500`);
- const n=Math.min(k.length,oh.length);k=k.slice(-n);oh=oh.slice(-n);const px=F(k[n-1][4]),step=px*.0025,lo=k.map(x=>F(x[3])),hi=k.map(x=>F(x[2])),sLo=Array(n+1).fill(1e18),sHi=Array(n+1).fill(0);
+/* ---------- heatmap likuidasi (estimasi dari perubahan OI Binance) ---------- */
+async function liq(s,tf){const b='https://fapi.binance.com';
+ let[k,oh]=await Promise.all([get(`${b}/fapi/v1/klines?symbol=${s}USDT&interval=${tf}&limit=500`),get(`${b}/futures/data/openInterestHist?symbol=${s}USDT&period=${tf}&limit=500`)]);
+ const n=Math.min(k.length,oh.length);if(n<5)throw new Error('data OI/kline tidak cukup');k=k.slice(-n);oh=oh.slice(-n);
+ const px=F(k[n-1][4]),step=px*.0025,lo=k.map(x=>F(x[3])),hi=k.map(x=>F(x[2])),sLo=Array(n+1).fill(1e18),sHi=Array(n+1).fill(0);
  for(let i=n-1;i>=0;i--){sLo[i]=Math.min(lo[i],sLo[i+1]);sHi[i]=Math.max(hi[i],sHi[i+1])}
  const bins={};let prev=F(oh[0].sumOpenInterestValue);
  for(let i=1;i<n;i++){const cur=F(oh[i].sumOpenInterestValue),d=cur-prev;prev=cur;if(d<=0)continue;const o=F(k[i][1]),c=F(k[i][4]),long=c>=o;
   for(const[lv,w]of[[5,.2],[10,.3],[25,.25],[50,.15],[100,.1]]){const lp=long?c*(1-1/lv+.005):c*(1+1/lv-.005);if((long&&sLo[i+1]<=lp)||(!long&&sHi[i+1]>=lp)||Math.abs(lp/px-1)>.3)continue;const key=Math.round(lp/step);(bins[key]=bins[key]||[0,0])[long?0:1]+=d*w}}
  return{px,bins:Object.entries(bins).map(([q,v])=>[q*step,v[0],v[1]]).sort((a,b)=>a[0]-b[0])}}
 
-async function klines(s,tf){const M={Bybit:{'5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'},OKX:{'5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'}};
- for(const ex of['Binance','Bybit','OKX']){try{let d;
+/* ---------- kline untuk order block ---------- */
+async function klines(s,tf){const M={Bybit:{'5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'},OKX:{'5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'}};let last='';
+ for(const ex of['Binance','Bybit','OKX','Bitget','Gate','MEXC']){try{let d;
   if(ex=='Binance')d=(await get(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}USDT&interval=${tf}&limit=300`)).map(x=>[x[0],...x.slice(1,6).map(F)]);
-  else if(ex=='Bybit')d=(await get(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}USDT&interval=${M.Bybit[tf]}&limit=300`)).result.list.reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
-  else d=(await get(`https://www.okx.com/api/v5/market/candles?instId=${s}-USDT-SWAP&bar=${M.OKX[tf]}&limit=300`)).data.reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
-  if(d.length)return{ex,k:d}}catch(e){}}throw new Error('semua exchange gagal untuk kline')}
-const CA={};async function cached(k,ttl,fn){const e=CA[k];if(e&&Date.now()-e[0]<ttl)return e[1];const v=await fn();CA[k]=[Date.now(),v];return v}
-async function api(p){const[n,qs]=p.split('?'),q=new URLSearchParams(qs),s=(q.get('s')||'BTC').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)||'BTC',tf=['5m','15m','1h','4h','1d'].includes(q.get('tf'))?q.get('tf'):'1h';
+  else if(ex=='Bybit')d=(await bybit(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}USDT&interval=${M.Bybit[tf]}&limit=300`)).list.reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
+  else if(ex=='OKX')d=(await okx(`https://www.okx.com/api/v5/market/candles?instId=${s}-USDT-SWAP&bar=${M.OKX[tf]}&limit=300`)).reverse().map(x=>[+x[0],...x.slice(1,6).map(F)]);
+  else if(ex=='Bitget')d=(await bitget(`https://api.bitget.com/api/v2/mix/market/candles?symbol=${s}USDT&productType=USDT-FUTURES&granularity=${M.OKX[tf]}&limit=300`)).map(x=>[+x[0],...x.slice(1,6).map(F)]);
+  else if(ex=='Gate')d=(await get(`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${s}_USDT&interval=${tf}&limit=300`)).map(x=>[x.t*1000,F(x.o),F(x.h),F(x.l),F(x.c),F(x.v)]);
+  else{const m=await mexc(`https://contract.mexc.com/api/v1/contract/kline/${s}_USDT?interval=${{'5m':'Min5','15m':'Min15','1h':'Min60','4h':'Hour4','1d':'Day1'}[tf]}`);d=m.time.map((t,i)=>[t*1000,F(m.open[i]),F(m.high[i]),F(m.low[i]),F(m.close[i]),F(m.vol[i])]).slice(-300)}
+  if(d.length)return{ex,k:d}}catch(e){last=errMsg(e)}}throw new Error('semua exchange gagal untuk kline'+(last?' ('+last+')':''))}
+
+async function api(p){const[n,qs]=p.split('?'),q=new URLSearchParams(qs),s=cleanSym(q.get('s')),t=TFS.includes(q.get('tf'))?q.get('tf'):'1h';
  if(n=='snap')return cached('snap'+s,8e3,()=>snapshot(s));
  if(n=='cvd')return cvd(s,q.get('m')=='spot'?'spot':'fut');
- if(n=='hcvd')return cached('h'+s+tf,3e4,()=>histCvd(s,tf));
- if(n=='liq')return cached('l'+s+tf,6e4,()=>liq(s,tf));
- if(n=='k')return cached('k'+s+tf,2e4,()=>klines(s,tf));
+ if(n=='hcvd')return cached('h'+s+t,3e4,()=>histCvd(s,t));
+ if(n=='liq')return cached('l'+s+t,6e4,()=>liq(s,t));
+ if(n=='k')return cached('k'+s+t,2e4,()=>klines(s,t));
  throw new Error('endpoint tidak dikenal')}
-/* ===== akhir backend ===== */
 
-const sel=(k,o)=>`<select onchange="tf.${k}=this.value;load()">${o.map(x=>`<option ${tf[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
-function setup(c,h){c.width=c.clientWidth*2;c.height=h*2;const x=c.getContext('2d');x.scale(2,2);return [x,c.clientWidth,h]}
-function line(id,ss,h=190){const [x,W,H]=setup($('#'+id),h),R=54;let xa=[],ya=[];ss.forEach(s=>s.d.forEach(p=>{xa.push(p[0]);ya.push(p[1])}));
- if(!xa.length){x.fillStyle='#8b97a6';x.fillText('Belum ada data, tunggu beberapa detik...',10,30);return}
- const x0=Math.min(...xa),x1=Math.max(...xa)||1,y0=Math.min(...ya),y1=Math.max(...ya),yr=(y1-y0)||1;
- const X=v=>(v-x0)/((x1-x0)||1)*(W-R-6)+4,Y=v=>H-8-(v-y0)/yr*(H-16);x.font='10px sans-serif';x.fillStyle='#8b97a6';x.strokeStyle='#1f2833';
+/* ---------- likuidasi live (WebSocket Binance + Bybit) ----------
+   event: [ts, exchange, koin, sisi yang terlikuidasi ('long'|'short'), usd, harga] */
+const LQ={ev:[],t0:Date.now(),bsub:null,feeds:{Binance:{s:'menyambung...'},Bybit:{s:'menyambung...'}}},LQ_MAX=4000;
+function lqAdd(ex,sym,side,usd,px,ts){if(!(usd>0)||!isFinite(usd))return;LQ.ev.push([ts||Date.now(),ex,sym,side,usd,px]);if(LQ.ev.length>LQ_MAX)LQ.ev.splice(0,LQ.ev.length-LQ_MAX)}
+function wsFeed(name,url,h){const f=LQ.feeds[name];let retry=0,ping=null;
+ const open=()=>{let ws;try{ws=new WebSocket(url)}catch(e){f.s='gagal: '+errMsg(e);setTimeout(open,15000);return}
+  f.s='menyambung...';f.ws=ws;
+  ws.onopen=()=>{retry=0;f.s='terhubung';h.open&&h.open(ws);if(h.ping)ping=setInterval(()=>{try{ws.send(h.ping)}catch(e){}},20000)};
+  ws.onmessage=e=>{try{h.msg(JSON.parse(e.data))}catch(x){}};
+  ws.onclose=()=>{clearInterval(ping);f.ws=null;f.s='terputus, mencoba lagi...';setTimeout(open,Math.min(30000,1000*Math.pow(2,retry++)))};
+  ws.onerror=()=>{try{ws.close()}catch(e){}}};
+ open()}
+const baseOf=s=>{const m=/^(.+?)(USDT|USDC)$/.exec(s||'');return m?m[1]:null};
+function lqStart(){
+ /* Binance: stream semua koin. S=SELL berarti posisi LONG yang dilikuidasi */
+ wsFeed('Binance','wss://fstream.binance.com/ws/!forceOrder@arr',{msg:d=>{const o=d&&d.o;if(!o)return;const b=baseOf(o.s);if(!b)return;const px=F(o.ap)||F(o.p);lqAdd('Binance',b,o.S=='SELL'?'long':'short',F(o.z||o.q)*px,px,o.T)}});
+ /* Bybit: per simbol (berganti saat simbol diganti). S=Buy berarti posisi LONG yang dilikuidasi */
+ wsFeed('Bybit','wss://stream.bybit.com/v5/public/linear',{ping:'{"op":"ping"}',open:()=>{LQ.bsub=null;bybitSub(S)},msg:d=>{
+  if(!d||!String(d.topic||'').startsWith('allLiquidation')||!Array.isArray(d.data))return;
+  for(const x of d.data){const b=baseOf(x.s),px=F(x.p);if(b)lqAdd('Bybit',b,x.S=='Buy'?'long':'short',F(x.v)*px,px,x.T)}}})}
+function bybitSub(sym){const ws=LQ.feeds.Bybit.ws;if(!ws||ws.readyState!==1||LQ.bsub===sym)return;
+ try{if(LQ.bsub)ws.send(JSON.stringify({op:'unsubscribe',args:['allLiquidation.'+LQ.bsub+'USDT']}));ws.send(JSON.stringify({op:'subscribe',args:['allLiquidation.'+sym+'USDT']}));LQ.bsub=sym}catch(e){}}
+
+/* ---------- screener: semua koin perpetual USDT dari semua exchange ----------
+   baris: {c:koin, px, ch:% 24j, vol:USD 24j, oi:USD, fr:funding per 8j (pecahan)} */
+const num=v=>v==null||v===''?NaN:F(v);
+const fr8=(r,h)=>num(r)*8/(h>0?h:8);
+const baseU=(s,suf)=>String(s).endsWith(suf)?String(s).slice(0,-suf.length):null;
+const slow=u=>get(u,20000);
+const chk=(j,ok)=>{if(!ok)throw new Error(j.msg||j.retMsg||j.message||'error');return j};
+const SCAN={
+Binance:async()=>{const b='https://fapi.binance.com/fapi/v1',[t,pm,fi]=await Promise.all([slow(`${b}/ticker/24hr`),opt(()=>slow(`${b}/premiumIndex`)),opt(()=>cached('bfi',36e5,()=>slow(`${b}/fundingInfo`)))]),
+ P=new Map((pm||[]).map(x=>[x.symbol,x.lastFundingRate])),I=new Map((fi||[]).map(x=>[x.symbol,+x.fundingIntervalHours]));
+ return t.filter(x=>Date.now()-x.closeTime<864e5).map(x=>({c:baseU(x.symbol,'USDT'),px:num(x.lastPrice),ch:num(x.priceChangePercent),vol:num(x.quoteVolume),fr:fr8(P.get(x.symbol),I.get(x.symbol))}))},
+Bybit:async()=>{const j=await slow('https://api.bybit.com/v5/market/tickers?category=linear');chk(j,Number(j.retCode)===0);
+ return j.result.list.map(x=>({c:baseU(x.symbol,'USDT'),px:num(x.lastPrice),ch:num(x.price24hPcnt)*100,vol:num(x.turnover24h),oi:num(x.openInterestValue),fr:fr8(x.fundingRate,+x.fundingIntervalHour)}))},
+OKX:async()=>{const b='https://www.okx.com/api/v5',[t,o]=await Promise.all([slow(`${b}/market/tickers?instType=SWAP`),opt(()=>slow(`${b}/public/open-interest?instType=SWAP`))]);chk(t,String(t.code)==='0');
+ const O=new Map(((o&&o.data)||[]).map(x=>[x.instId,x]));
+ return t.data.map(x=>{const px=num(x.last),oi=O.get(x.instId);return{c:baseU(x.instId,'-USDT-SWAP'),px,ch:(px/num(x.open24h)-1)*100,vol:num(x.volCcy24h)*px,oi:oi?num(oi.oiCcy)*px:NaN}})},
+Bitget:async()=>{const b='https://api.bitget.com/api/v2/mix/market',[t,c]=await Promise.all([slow(`${b}/tickers?productType=USDT-FUTURES`),opt(()=>cached('bgc',36e5,()=>slow(`${b}/contracts?productType=USDT-FUTURES`)))]);chk(t,String(t.code)==='00000');
+ const I=new Map(((c&&c.data)||[]).map(x=>[x.symbol,+x.fundInterval]));
+ return t.data.map(x=>{const px=num(x.lastPr);return{c:baseU(x.symbol,'USDT'),px,ch:num(x.change24h)*100,vol:num(x.usdtVolume||x.quoteVolume),oi:num(x.holdingAmount)*px,fr:fr8(x.fundingRate,I.get(x.symbol))}})},
+Gate:async()=>{const b='https://api.gateio.ws/api/v4/futures/usdt',[t,c]=await Promise.all([slow(`${b}/tickers`),slow(`${b}/contracts`)]),C=new Map(c.map(x=>[x.name,x]));
+ return t.map(x=>{const m=C.get(x.contract)||{};return{c:baseU(x.contract,'_USDT'),px:num(x.last),ch:num(x.change_percentage),vol:num(x.volume_24h_quote||x.volume_24h_settle),oi:num(m.position_size)*num(m.quanto_multiplier)*num(m.mark_price),fr:fr8(x.funding_rate,num(m.funding_interval)/3600)}})},
+MEXC:async()=>{const b='https://contract.mexc.com/api/v1/contract',[t,d]=await Promise.all([slow(`${b}/ticker`),opt(()=>cached('mxd',36e5,()=>slow(`${b}/detail`)))]);chk(t,t.success!==false);
+ const C=new Map(((d&&d.data)||[]).map(x=>[x.symbol,num(x.contractSize)]));
+ /* funding MEXC tidak dipakai: interval per koin tidak ada di data massal */
+ return t.data.map(x=>{const px=num(x.lastPrice);return{c:baseU(x.symbol,'_USDT'),px,ch:num(x.riseFallRate)*100,vol:num(x.amount24),oi:num(x.holdVol)*C.get(x.symbol)*px}})},
+KuCoin:async()=>{const j=await slow('https://api-futures.kucoin.com/api/v1/contracts/active');chk(j,String(j.code)==='200000');
+ return j.data.map(x=>{const px=num(x.markPrice),c=baseU(x.symbol,'USDTM');return{c:c=='XBT'?'BTC':c,px:num(x.lastTradePrice)||px,ch:num(x.priceChgPct)*100,vol:num(x.turnoverOf24h),oi:num(x.openInterest)*Math.abs(num(x.multiplier))*px,fr:fr8(x.fundingFeeRate,num(x.currentFundingRateGranularity||x.fundingRateGranularity)/3.6e6)}})}};
+
+async function scan(){
+ const bad=[],all=await Promise.all(Object.entries(SCAN).map(async([ex,f])=>{try{const r=await f();if(!r.length)throw new Error('data kosong');return[ex,r]}catch(e){bad.push(ex+' ('+errMsg(e)+')');return[ex,[]]}}));
+ const M=new Map();
+ for(const[ex,rows]of all)for(const x of rows){if(!x.c||!(x.px>0))continue;
+  const k=x.c.toUpperCase();let o=M.get(k);if(!o)M.set(k,o={c:k,n:0,vol:0,oi:0,top:-1,fs:0,fw:0});
+  const v=x.vol>0?x.vol:0,oi=x.oi>0?x.oi:0;o.n++;o.vol+=v;o.oi+=oi;
+  /* harga & perubahan 24j diambil dari exchange dengan volume terbesar */
+  if(v>o.top&&isFinite(x.ch)){o.top=v;o.px=x.px;o.ch=x.ch}
+  if(isFinite(x.fr)){const w=oi||v||1;o.fs+=x.fr*w;o.fw+=w}}
+ const rows=[...M.values()].filter(o=>o.px>0);
+ if(!rows.length)throw new Error('semua exchange gagal: '+bad.join(', '));
+ for(const o of rows)o.fr=o.fw?o.fs/o.fw:null;
+ rows.forEach(o=>KNOWN.add(o.c));store.set('drv_coins',[...KNOWN]);fillList();
+ return{rows,bad,total:all.length}}
+function fillList(){$('#cs').innerHTML=[...KNOWN].sort().map(c=>`<option value="${esc(c)}">`).join('')}
+
+const PRE=[['all','Semua koin'],['gain','Naik (24j)'],['loss','Turun (24j)'],['frp','Funding positif'],['frn','Funding negatif']];
+const MINV=[[0,'Semua volume'],[1e6,'Vol > $1M'],[1e7,'Vol > $10M'],[1e8,'Vol > $100M']];
+const SORTS=[['c','Koin'],['px','Harga'],['ch','24j'],['vol','Volume'],['oi','OI'],['fr','Funding 8j'],['n','Bursa']];
+const SC=Object.assign({q:'',pre:'all',min:0,sort:'vol',dir:-1},store.get('drv_scr',{}),{q:''});
+if(!SORTS.some(x=>x[0]==SC.sort))SC.sort='vol';
+let SCD=null,LIMIT=100;
+const saveScr=()=>store.set('drv_scr',{pre:SC.pre,min:SC.min,sort:SC.sort,dir:SC.dir});
+function scrTable(){const el=$('#scrt');if(!el||!SCD)return;
+ const q=SC.q.toUpperCase().trim(),k=SC.sort,
+ f={all:()=>true,gain:o=>o.ch>0,loss:o=>o.ch<0,frp:o=>o.fr>0,frn:o=>o.fr<0}[SC.pre]||(()=>true),
+ r=SCD.rows.filter(o=>(!q||o.c.includes(q))&&o.vol>=SC.min&&f(o))
+  .sort((a,b)=>k=='c'?a.c.localeCompare(b.c)*SC.dir:((a[k]??-Infinity*SC.dir)-(b[k]??-Infinity*SC.dir))*SC.dir||0),
+ left=el.scrollLeft;
+ el.innerHTML=`<table><tr>${SORTS.map(([i,n])=>`<th data-sort="${i}" class="${i==k?'on':''}">${n}${i==k?(SC.dir<0?' ▾':' ▴'):''}</th>`).join('')}</tr>
+ ${r.slice(0,LIMIT).map(o=>`<tr data-coin="${esc(o.c)}"><td><b>${esc(o.c)}</b></td><td>${nf(o.px,pxd(o.px))}</td><td class="${isFinite(o.ch)?cl(o.ch):'m'}">${isFinite(o.ch)?o.ch.toFixed(2)+'%':'-'}</td><td>${sh(o.vol)}</td><td>${o.oi?sh(o.oi):'-'}</td><td class="${o.fr==null?'m':cl(o.fr)}">${o.fr==null?'-':pc(o.fr)}</td><td>${o.n}</td></tr>`).join('')||'<tr><td colspan=7 class="m">Tidak ada koin yang cocok</td></tr>'}</table>`;
+ el.scrollLeft=left;
+ $('#cnt').textContent=`${r.length} dari ${SCD.rows.length} koin`;
+ $('#more').hidden=r.length<=LIMIT;$('#more').textContent=`Tampilkan lagi (${r.length-LIMIT} koin)`}
+
+/* ---------- gambar ---------- */
+const sel=(k,o)=>`<select data-k="${k}">${o.map(x=>`<option ${tf[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
+function setup(c,h){const k=Math.min(3,Math.max(1,window.devicePixelRatio||2)),w=c.clientWidth||300;c.width=w*k;c.height=h*k;c.style.height=h+'px';const x=c.getContext('2d');x.scale(k,k);return[x,w,h]}
+function line(id,ss,o={}){const c=$('#'+id);if(!c)return;const h=o.h||200,u=o.u||1,[x,W,H]=setup(c,h),R=54,PB=16;
+ let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const s of ss)for(const p of s.d){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}
+ x.font='10px sans-serif';
+ if(x0===1/0){x.fillStyle='#8b97a6';x.font='12px sans-serif';x.fillText('Belum ada data, tunggu beberapa detik...',10,30);return}
+ const yr=(y1-y0)||1,X=v=>(v-x0)/((x1-x0)||1)*(W-R-6)+4,Y=v=>(H-PB)-(v-y0)/yr*(H-PB-8);
+ x.fillStyle='#8b97a6';x.strokeStyle='#1f2833';
  for(let i=0;i<=4;i++){const v=y0+yr*i/4,y=Y(v);x.beginPath();x.moveTo(0,y);x.lineTo(W-R,y);x.stroke();x.fillText(sh(v),W-R+4,y+3)}
+ const span=(x1-x0)*u,fm=v=>{const d=new Date(v*u);return span>1.5*864e5?d.toLocaleDateString([],{day:'2-digit',month:'short'}):d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+ x.textAlign='right';x.fillText(fm(x1),W-R,H-3);if(span>=18e4){x.textAlign='left';x.fillText(fm(x0),4,H-3);x.textAlign='center';x.fillText(fm((x0+x1)/2),X((x0+x1)/2),H-3)}x.textAlign='left';
  if(y0<0&&y1>0){x.strokeStyle='#445';x.beginPath();x.moveTo(0,Y(0));x.lineTo(W-R,Y(0));x.stroke()}
  ss.forEach(s=>{x.strokeStyle=s.c;x.lineWidth=s.w||1.3;x.beginPath();s.d.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke()})}
 const cum=r=>{let s=0;return r.map(a=>[a[0],s+=a[1]])};
@@ -104,53 +335,117 @@ function cvdBlock(d,id,title){const ns=Object.keys(d.d),tot={};ns.forEach(n=>d.d
  const ts=Object.keys(tot).map(Number).sort((a,b)=>a-b),now=Date.now()/6e4|0;
  const ss=[{c:'#fff',w:2.2,d:cum(ts.map(t=>[t,tot[t]]))},...ns.map((n,i)=>({c:COL[i%6],d:cum(d.d[n].map(r=>[r[0],r[1]-r[2]]))}))];
  const w=(n,m)=>d.d[n].filter(r=>r[0]>now-m).reduce((a,r)=>a+r[1]-r[2],0),f=v=>`<td class="${cl(v)}">${sh(v)}</td>`;
- const er=Object.entries(d.err||{}).map(([k,v])=>`${k}: ${v}`).join(' | ');
- return [`<h3>${title}</h3><div class="lg m"><span><i style="background:#fff"></i>Total</span>${ns.map((n,i)=>`<span><i style="background:${COL[i%6]}"></i>${n}</span>`).join('')}</div><canvas id="${id}"></canvas>
- <table><tr><th>Exchange</th><th>5m</th><th>15m</th><th>1j</th><th>Total</th></tr>${ns.map(n=>`<tr><td>${n}</td>${f(w(n,5))}${f(w(n,15))}${f(w(n,60))}${f(w(n,1e9))}</tr>`).join('')}
- <tr><td><b>Semua</b></td>${f(ns.reduce((a,n)=>a+w(n,5),0))}${f(ns.reduce((a,n)=>a+w(n,15),0))}${f(ns.reduce((a,n)=>a+w(n,60),0))}${f(ns.reduce((a,n)=>a+w(n,1e9),0))}</tr></table>${er?`<small class="e">${er}</small>`:''}`,()=>line(id,ss)]}
+ const er=Object.entries(d.err||{}).map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' | ');
+ return[`<h3>${esc(title)}</h3><div class="lg m"><span><i style="background:#fff"></i>Total</span>${ns.map((n,i)=>`<span><i style="background:${COL[i%6]}"></i>${esc(n)}</span>`).join('')}</div><canvas id="${id}"></canvas>
+ <div class="scroll"><table><tr><th>Exchange</th><th>5m</th><th>15m</th><th>1j</th><th>Total</th></tr>${ns.map(n=>`<tr><td>${esc(n)}</td>${f(w(n,5))}${f(w(n,15))}${f(w(n,60))}${f(w(n,1e9))}</tr>`).join('')}
+ <tr><td><b>Semua</b></td>${f(ns.reduce((a,n)=>a+w(n,5),0))}${f(ns.reduce((a,n)=>a+w(n,15),0))}${f(ns.reduce((a,n)=>a+w(n,60),0))}${f(ns.reduce((a,n)=>a+w(n,1e9),0))}</tr></table></div>${er?`<small class="e">${er}</small>`:''}`,()=>line(id,ss,{u:6e4})]}
+
+/* ---------- tampilan tiap tab: mengembalikan [html, fungsiGambar] ---------- */
 const R={
+async scr(){SCD=await cached('scr',25e3,scan);
+ const opts=(a,v)=>a.map(([i,n])=>`<option value="${i}" ${v==i?'selected':''}>${n}</option>`).join('');
+ return[`<input id="q" type="search" placeholder="Cari koin..." autocomplete="off" spellcheck="false" value="${esc(SC.q)}">
+ <div class="row"><select id="pre">${opts(PRE,SC.pre)}</select><select id="minv">${opts(MINV,SC.min)}</select><small id="cnt"></small></div>
+ <div class="scroll" id="scrt"></div><button class="btn" id="more" data-act="more" hidden></button>
+ ${SCD.bad.length?`<p><small class="e">Gagal: ${SCD.bad.map(esc).join(', ')}</small></p>`:''}
+ <p><small class="m">Perpetual USDT dari ${SCD.total-SCD.bad.length} exchange. Ketuk koin untuk buka detailnya, ketuk judul kolom untuk mengurutkan. Volume dan OI dijumlahkan antar exchange; harga dan 24j dari exchange bervolume terbesar. Funding dinormalisasi per 8 jam (tanpa OKX dan MEXC). Koin seperti 1000PEPE tampil terpisah dari PEPE.</small></p>`,scrTable]},
 async snap(){const d=await api('snap?s='+S),ok=d.filter(x=>!x.err).sort((a,b)=>b.oiusd-a.oiusd),bad=d.filter(x=>x.err);
+ if(!ok.length)throw new Error('semua exchange gagal ('+bad.map(x=>x.ex+': '+x.err).join(', ')+')');
  const tot=ok.reduce((a,x)=>a+x.oiusd,0),tc=ok.reduce((a,x)=>a+x.oi,0),fw=ok.reduce((a,x)=>a+x.fr/x.iv*8*x.oiusd,0)/(tot||1);
  const lx=ok.filter(x=>x.ls!=null),lw=lx.reduce((a,x)=>a+x.ls*x.oiusd,0)/(lx.reduce((a,x)=>a+x.oiusd,0)||1);
- return [`<div class="cards"><div class="c"><small>Total open interest</small><b>$${sh(tot)}</b><small>${nf(tc,0)} ${S}</small></div>
- <div class="c"><small>Harga mark</small><b>${ok[0]?nf(ok[0].px,ok[0].px<1?5:2):'-'}</b><small>${ok.length} exchange aktif</small></div>
+ return[`<div class="cards"><div class="c"><small>Total open interest</small><b>$${sh(tot)}</b><small>${nf(tc,0)} ${esc(S)}</small></div>
+ <div class="c"><small>Harga mark</small><b>${nf(ok[0].px,pxd(ok[0].px))}</b><small>${ok.length} exchange aktif</small></div>
  <div class="c"><small>Funding rata-rata (bobot OI, per 8j)</small><b class="${cl(fw)}">${pc(fw)}</b></div>
  <div class="c"><small>Long / Short (akun)</small><b>${lx.length?`<span class="g">${(lw*100).toFixed(1)}</span> / <span class="r">${((1-lw)*100).toFixed(1)}</span>`:'-'}</b><small>${lx.length} exchange</small></div></div>
- <h3>Per exchange</h3><div style="overflow-x:auto"><table><tr><th>Exchange</th><th>OI (USD)</th><th>Share</th><th>Funding</th><th>APR</th><th>Long/Short</th></tr>
- ${ok.map(x=>`<tr><td>${x.ex}</td><td>${sh(x.oiusd)}</td><td>${(x.oiusd/tot*100).toFixed(1)}%</td><td class="${cl(x.fr)}">${pc(x.fr)}<small class="m"> /${x.iv}j</small></td><td class="${cl(x.fr)}">${(x.fr*8760/x.iv*100).toFixed(1)}%</td>
+ <h3>Per exchange</h3><div class="scroll"><table><tr><th>Exchange</th><th>OI (USD)</th><th>Share</th><th>Funding</th><th>APR</th><th>Long/Short</th></tr>
+ ${ok.map(x=>`<tr><td>${esc(x.ex)}</td><td>${sh(x.oiusd)}</td><td>${(x.oiusd/tot*100).toFixed(1)}%</td><td class="${cl(x.fr)}">${pc(x.fr)}<small class="m"> /${nf(x.iv,1)}j</small></td><td class="${cl(x.fr)}">${(x.fr*8760/x.iv*100).toFixed(1)}%</td>
  <td>${x.ls!=null?`<span class="bar"><i style="width:${x.ls*100}%"></i></span> <small>${(x.ls*100).toFixed(0)}/${(100-x.ls*100).toFixed(0)}</small>`:'<small class="m">n/a</small>'}</td></tr>`).join('')}</table></div>
- ${bad.length?`<p><small class="m">Tidak tersedia: ${bad.map(x=>x.ex+' ('+x.err+')').join(', ')}</small></p>`:''}<small class="m">Funding = rate periode terakhir. APR = rate x (8760/interval). L/S dari akun trader tiap exchange yang menyediakannya.</small>`]},
-async cvd(){const [sp,fu,hs]=await Promise.all([api('cvd?s='+S+'&m=spot'),api('cvd?s='+S+'&m=fut'),api(`hcvd?s=${S}&tf=${tf.cvd}`)]);
+ ${bad.length?`<p><small class="m">Tidak tersedia: ${bad.map(x=>esc(x.ex)+' ('+esc(x.err)+')').join(', ')}</small></p>`:''}<small class="m">Funding = rate periode terakhir. APR = rate x (8760/interval). L/S dari akun trader tiap exchange yang menyediakannya.</small>`]},
+async cvd(){const[sp,fu,hs]=await Promise.all([api('cvd?s='+S+'&m=spot'),api('cvd?s='+S+'&m=fut'),api(`hcvd?s=${S}&tf=${tf.cvd}`)]);
  const a=cvdBlock(sp,'c1','CVD Spot - gabungan semua exchange (USD)'),b=cvdBlock(fu,'c2','CVD Futures - gabungan semua exchange (USD)');
- return [a[0]+b[0]+`<h3>CVD historis Binance ${sel('cvd',['5m','15m','1h','4h','1d'])}</h3><div class="lg m"><span><i style="background:#4da3ff"></i>Spot</span><span><i style="background:#f0b90b"></i>Futures</span></div><canvas id="c3"></canvas>
- <p><small class="m">CVD live dihitung dari trade terbaru tiap exchange sejak server jalan (maks 24 jam). Pada pasar sangat ramai, exchange yang hanya memberi 100-1000 trade terakhir bisa kehilangan sebagian trade, jadi anggap sebagai estimasi. Grafik Binance memakai taker-buy volume kline sehingga akurat dan langsung terisi.</small></p>`,()=>{a[1]();b[1]();line('c3',[{c:'#4da3ff',d:cum(hs.spot||[])},{c:'#f0b90b',d:cum(hs.fut||[])}])}]},
+ return[a[0]+b[0]+`<h3>CVD historis Binance ${sel('cvd',TFS)}</h3><div class="lg m"><span><i style="background:#4da3ff"></i>Spot</span><span><i style="background:#f0b90b"></i>Futures</span></div><canvas id="c3"></canvas>
+ <p><small class="m">CVD live dihitung dari trade terbaru tiap exchange sejak app dibuka (maks 24 jam, disimpan di perangkat dan dipulihkan saat app dibuka lagi; ada celah selama app tertutup). Pada pasar sangat ramai, exchange yang hanya memberi 100-1000 trade terakhir bisa kehilangan sebagian trade, jadi anggap sebagai estimasi. Grafik Binance memakai taker-buy volume kline sehingga akurat dan langsung terisi.</small></p>`,
+ ()=>{a[1]();b[1]();line('c3',[{c:'#4da3ff',d:cum(hs.spot||[])},{c:'#f0b90b',d:cum(hs.fut||[])}])}]},
 async heat(){const d=await api(`liq?s=${S}&tf=${tf.liq}`);
  const bs=d.bins.slice().sort((a,b)=>b[1]+b[2]-a[1]-a[2]).slice(0,6).sort((a,b)=>b[0]-a[0]);
- return [`<h3>Peta panas likuidasi (estimasi) ${sel('liq',['15m','1h','4h'])}</h3><canvas id="hc"></canvas>
- <table><tr><th>Level</th><th>Jarak</th><th>Likuidasi</th></tr>${bs.map(b=>`<tr><td>${nf(b[0],b[0]<1?5:2)}</td><td>${((b[0]/d.px-1)*100).toFixed(1)}%</td><td class="${b[1]>b[2]?'r':'g'}">${b[1]>b[2]?'Long':'Short'} $${sh(b[1]+b[2])}</td></tr>`).join('')}</table>
- <p><small class="m">Estimasi, bukan data likuidasi asli: tiap kenaikan OI Binance dianggap posisi baru (arah = candle naik/turun), disebar ke leverage 5x-100x, lalu dibuang jika harga sudah menyentuh level itu. Merah = likuidasi long, biru = likuidasi short. Terang = banyak.</small></p>`,()=>{
- const [x,W,H]=setup($('#hc'),420),bn=d.bins,mx=Math.max(...bn.map(b=>b[1]+b[2]),1),lo=Math.min(...bn.map(b=>b[0]),d.px),hi=Math.max(...bn.map(b=>b[0]),d.px),Y=p=>(hi-p)/((hi-lo)||1)*(H-14)+6,bh=Math.max(3,(H-14)/Math.max(bn.length,1)*.9);
- bn.forEach(b=>{[[b[1],'255,90,60'],[b[2],'60,190,255']].forEach(([v,c])=>{if(v>0){x.fillStyle=`rgba(${c},${.15+.85*v/mx})`;x.fillRect(0,Y(b[0])-bh/2,(W-60)*Math.pow(v/mx,.6),bh)}})});
- x.strokeStyle='#f0b90b';x.setLineDash([5,4]);x.beginPath();x.moveTo(0,Y(d.px));x.lineTo(W,Y(d.px));x.stroke();x.setLineDash([]);x.fillStyle='#f0b90b';x.font='11px sans-serif';x.fillText(nf(d.px,d.px<1?5:2),W-58,Y(d.px)-3);
- x.fillStyle='#8b97a6';x.fillText(nf(hi,hi<1?4:0),W-58,12);x.fillText(nf(lo,lo<1?4:0),W-58,H-3)}]},
-async ob(){const d=await api(`k?s=${S}&tf=${tf.ob}`),c=d.k,z=detOB(c),N=110,off=c.length-N,last=c[c.length-1][4];
- const vis=z.filter(o=>o.end>=off),act=vis.filter(o=>!o.m).sort((a,b)=>Math.abs(a.top-last)-Math.abs(b.top-last));
- return [`<h3>Order block ${sel('ob',['5m','15m','1h','4h','1d'])} <small class="m">sumber: ${d.ex}</small></h3><canvas id="oc"></canvas>
+ return[`<h3>Peta panas likuidasi (estimasi) ${sel('liq',LIQ_TFS)}</h3><canvas id="hc"></canvas>
+ <div class="scroll"><table><tr><th>Level</th><th>Jarak</th><th>Likuidasi</th></tr>${bs.map(b=>`<tr><td>${nf(b[0],pxd(b[0]))}</td><td>${((b[0]/d.px-1)*100).toFixed(1)}%</td><td class="${b[1]>b[2]?'r':'g'}">${b[1]>b[2]?'Long':'Short'} $${sh(b[1]+b[2])}</td></tr>`).join('')||'<tr><td colspan=3 class="m">Belum ada level signifikan</td></tr>'}</table></div>
+ <p><small class="m">Estimasi, bukan data likuidasi asli (lihat tab Likuidasi untuk data live): tiap kenaikan OI Binance dianggap posisi baru (arah = candle naik/turun), disebar ke leverage 5x-100x, lalu dibuang jika harga sudah menyentuh level itu. Merah = likuidasi long, biru = likuidasi short. Terang = banyak.</small></p>`,()=>{
+ const c=$('#hc');if(!c)return;const[x,W,H]=setup(c,420),bn=d.bins;let mx=1,lo=d.px,hi=d.px;for(const b of bn){mx=Math.max(mx,b[1]+b[2]);lo=Math.min(lo,b[0]);hi=Math.max(hi,b[0])}
+ const Y=p=>(hi-p)/((hi-lo)||1)*(H-14)+6,bh=Math.max(3,(H-14)/Math.max(bn.length,1)*.9);
+ bn.forEach(b=>{[[b[1],'255,90,60'],[b[2],'60,190,255']].forEach(([v,cc])=>{if(v>0){x.fillStyle=`rgba(${cc},${.15+.85*v/mx})`;x.fillRect(0,Y(b[0])-bh/2,(W-60)*Math.pow(v/mx,.6),bh)}})});
+ x.font='10px sans-serif';x.fillStyle='#8b97a6';for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4;x.fillText(nf(p,pxd(p)),W-58,Math.min(H-3,Math.max(10,Y(p)+3)))}
+ x.strokeStyle='#f0b90b';x.setLineDash([5,4]);x.beginPath();x.moveTo(0,Y(d.px));x.lineTo(W-60,Y(d.px));x.stroke();x.setLineDash([]);x.fillStyle='#f0b90b';x.font='11px sans-serif';x.fillText(nf(d.px,pxd(d.px)),W-58,Y(d.px)-3)}]},
+async ob(){const d=await api(`k?s=${S}&tf=${tf.ob}`),c=d.k;if(c.length<20)throw new Error('data kline terlalu sedikit');
+ const z=detOB(c),N=Math.min(110,c.length),off=c.length-N,last=c[c.length-1][4],vis=z.filter(o=>o.end>=off),act=vis.filter(o=>!o.m).sort((a,b)=>Math.abs(a.top-last)-Math.abs(b.top-last));
+ return[`<h3>Order block ${sel('ob',TFS)} <small class="m">sumber: ${esc(d.ex)}</small></h3><canvas id="oc"></canvas>
  <div class="lg m"><span><i style="background:#26a069"></i>Bullish OB</span><span><i style="background:#ef5350"></i>Bearish OB</span><span>pudar = sudah termitigasi</span></div>
- <h3>OB aktif terdekat</h3><table><tr><th>Tipe</th><th>Zona</th><th>Jarak</th></tr>${act.slice(0,6).map(o=>`<tr><td class="${o.t=='b'?'g':'r'}">${o.t=='b'?'Bullish':'Bearish'}</td><td>${nf(o.bot,o.bot<1?5:2)} - ${nf(o.top,o.top<1?5:2)}</td><td>${((((o.top+o.bot)/2)/last-1)*100).toFixed(2)}%</td></tr>`).join('')||'<tr><td colspan=3 class="m">Tidak ada OB aktif di rentang ini</td></tr>'}</table>
+ <h3>OB aktif terdekat</h3><div class="scroll"><table><tr><th>Tipe</th><th>Zona</th><th>Jarak</th></tr>${act.slice(0,6).map(o=>`<tr><td class="${o.t=='b'?'g':'r'}">${o.t=='b'?'Bullish':'Bearish'}</td><td>${nf(o.bot,pxd(o.bot))} - ${nf(o.top,pxd(o.top))}</td><td>${((((o.top+o.bot)/2)/last-1)*100).toFixed(2)}%</td></tr>`).join('')||'<tr><td colspan=3 class="m">Tidak ada OB aktif di rentang ini</td></tr>'}</table></div>
  <p><small class="m">Deteksi otomatis: candle terakhir berlawanan arah sebelum dorongan kuat (&ge;1.8x ATR dan break high/low candle itu dalam 3 candle). Zona hilang aktif jika harga close menembusnya. Ini alat bantu, bukan sinyal.</small></p>`,()=>{
- const v=c.slice(-N),[x,W,H]=setup($('#oc'),380);let hi=Math.max(...v.map(a=>a[2])),lo=Math.min(...v.map(a=>a[3]));const pd=(hi-lo)*.05;hi+=pd;lo-=pd;
+ const cv=$('#oc');if(!cv)return;const v=c.slice(-N),[x,W,H]=setup(cv,380);let hi=-1/0,lo=1/0;for(const a of v){hi=Math.max(hi,a[2]);lo=Math.min(lo,a[3])}const pd=(hi-lo)*.05||hi*.001;hi+=pd;lo-=pd;
  const Y=p=>(hi-p)/(hi-lo)*H,bw=(W-56)/N;
  vis.forEach(o=>{const x0=Math.max(0,(o.i-off)*bw),x1=(o.end-off)*bw+bw;x.fillStyle=(o.t=='b'?'rgba(38,166,105,':'rgba(239,83,80,')+(o.m?'.12)':'.35)');x.fillRect(x0,Y(o.top),x1-x0,Math.max(2,Y(o.bot)-Y(o.top)))});
  v.forEach((a,i)=>{const u=a[4]>=a[1],cx=i*bw+bw/2;x.strokeStyle=x.fillStyle=u?'#26a69a':'#ef5350';x.beginPath();x.moveTo(cx,Y(a[2]));x.lineTo(cx,Y(a[3]));x.stroke();const t=Y(Math.max(a[1],a[4]));x.fillRect(cx-bw*.35,t,bw*.7,Math.max(1,Y(Math.min(a[1],a[4]))-t))});
- x.font='10px sans-serif';x.fillStyle='#8b97a6';for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4;x.fillText(nf(p,p<1?5:p<100?3:1),W-54,Y(p)+3)}
- x.strokeStyle='#f0b90b';x.setLineDash([4,3]);x.beginPath();x.moveTo(0,Y(last));x.lineTo(W-56,Y(last));x.stroke();x.setLineDash([])}]}};
+ x.font='10px sans-serif';x.fillStyle='#8b97a6';for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4;x.fillText(nf(p,pxd(p)),W-54,Math.min(H-3,Math.max(10,Y(p)+3)))}
+ x.strokeStyle='#f0b90b';x.setLineDash([4,3]);x.beginPath();x.moveTo(0,Y(last));x.lineTo(W-56,Y(last));x.stroke();x.setLineDash([])}]},
+async lq(){const now=Date.now(),all=LQ.ev,mine=all.filter(e=>e[2]==S);
+ const sum=(a,ms,side)=>a.reduce((t,e)=>t+(now-e[0]<=ms&&(!side||e[3]==side)?e[4]:0),0),WIN=[['5m',3e5],['15m',9e5],['1j',36e5],['Sesi',1e12]];
+ const st=Object.entries(LQ.feeds).map(([n,f])=>`<span class="${f.s=='terhubung'?'g':'m'}">${esc(n)}: ${esc(f.s)}</span>`).join(' &middot; ');
+ const by={};all.forEach(e=>{if(e[1]=='Binance'&&now-e[0]<=36e5){const o=by[e[2]]||(by[e[2]]=[0,0]);o[e[3]=='long'?0:1]+=e[4]}});
+ const top=Object.entries(by).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,8),feed=mine.slice(-25).reverse();
+ return[`<div class="cards"><div class="c"><small>Long terlikuidasi (1j) - ${esc(S)}</small><b class="r">$${sh(sum(mine,36e5,'long'))}</b></div>
+ <div class="c"><small>Short terlikuidasi (1j) - ${esc(S)}</small><b class="g">$${sh(sum(mine,36e5,'short'))}</b></div></div>
+ <p><small>${st}</small></p>
+ <h3>Total ${esc(S)} (Binance + Bybit)</h3><div class="scroll"><table><tr><th>Sisi</th>${WIN.map(w=>`<th>${w[0]}</th>`).join('')}</tr>
+ <tr><td class="r">Long</td>${WIN.map(w=>`<td>${sh(sum(mine,w[1],'long'))}</td>`).join('')}</tr>
+ <tr><td class="g">Short</td>${WIN.map(w=>`<td>${sh(sum(mine,w[1],'short'))}</td>`).join('')}</tr></table></div>
+ <h3>Likuidasi terakhir ${esc(S)}</h3><div class="scroll"><table><tr><th>Waktu</th><th>Exchange</th><th>Sisi</th><th>Nilai</th><th>Harga</th></tr>
+ ${feed.map(e=>`<tr><td>${hms(e[0])}</td><td>${esc(e[1])}</td><td class="${e[3]=='long'?'r':'g'}">${e[3]=='long'?'Long':'Short'}</td><td>$${sh(e[4])}</td><td>${nf(e[5],pxd(e[5]))}</td></tr>`).join('')||`<tr><td colspan=5 class="m">Belum ada likuidasi ${esc(S)} sejak app dibuka</td></tr>`}</table></div>
+ <h3>Pasar 1 jam terakhir (Binance, semua koin)</h3><div class="scroll"><table><tr><th>Koin</th><th>Long</th><th>Short</th></tr>
+ ${top.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="r">${sh(v[0])}</td><td class="g">${sh(v[1])}</td></tr>`).join('')||'<tr><td colspan=3 class="m">Belum ada data</td></tr>'}</table></div>
+ <p><small class="m">Data live dari WebSocket publik Binance (semua koin) dan Bybit (koin yang sedang dipilih). Hanya terhitung sejak app dibuka ${hms(LQ.t0)}; tidak ada riwayat. Long terlikuidasi = harga turun menyapu posisi beli. Binance hanya mengirim snapshot likuidasi terbesar per detik, jadi angka adalah batas bawah.</small></p>`]}
+};
 function detOB(c){const n=c.length,tr=c.map((a,i)=>i?Math.max(a[2]-a[3],Math.abs(a[2]-c[i-1][4]),Math.abs(a[3]-c[i-1][4])):a[2]-a[3]),
  atr=tr.map((_,i)=>{const s=tr.slice(Math.max(0,i-13),i+1);return s.reduce((a,b)=>a+b,0)/s.length}),z=[];let last=-9;
  for(let i=1;i<n-3;i++){if(i-last<3)continue;const a=c[i],nx=c.slice(i+1,i+4),mc=Math.max(...nx.map(b=>b[4])),lc=Math.min(...nx.map(b=>b[4])),mh=Math.max(...nx.map(b=>b[2])),ml=Math.min(...nx.map(b=>b[3]));let t=null;
   if(a[4]<a[1]&&mc>a[2]&&mh-a[3]>=1.8*atr[i])t='b';else if(a[4]>a[1]&&lc<a[3]&&a[2]-ml>=1.8*atr[i])t='s';if(!t)continue;
   const o={i,t,top:a[2],bot:a[3],end:n-1,m:false};for(let j=i+4;j<n;j++)if(t=='b'?c[j][4]<o.bot:c[j][4]>o.top){o.end=j;o.m=true;break}z.push(o);last=i}return z}
-let seq=0;async function load(){const t=T,q=++seq;try{const h=await R[t]();if(t==T&&q==seq){$('#v').innerHTML=h[0];h[1]&&h[1]();$('#st').textContent=S+' - '+new Date().toLocaleTimeString()}}catch(e){if(q==seq)$('#v').innerHTML='<p class="e">Gagal ambil data: '+e.message+'</p>'}}
-$('#tabs').innerHTML=TABS.map(t=>`<button id="b_${t[0]}" onclick="T='${t[0]}';document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));this.classList.add('on');load()">${t[1]}</button>`).join('');$('#b_snap').classList.add('on');
-load();setInterval(()=>{if(!document.hidden)load()},T=='snap'?15000:20000);
-</script></body></html>
+
+/* ---------- kontrol utama ---------- */
+let seq=0,DRAW=null,HAS=false,tm=null;
+async function load(auto){const t=T,q=++seq;
+ if(!auto){HAS=false;DRAW=null;$('#v').innerHTML='<p class="m">Memuat...</p>'}
+ try{const h=await R[t]();if(t!==T||q!==seq)return;
+  const y=window.scrollY;$('#v').innerHTML=h[0];DRAW=h[1]||null;if(DRAW)DRAW();HAS=true;if(auto)window.scrollTo(0,y);
+  $('#st').textContent=(t=='scr'?'Screener':S)+' - '+hms(Date.now())}
+ catch(e){if(q!==seq)return;
+  if(auto&&HAS){$('#st').textContent=S+' - gagal refresh ('+errMsg(e)+')';return}
+  $('#v').innerHTML=`<p class="e">Gagal ambil data: ${esc(errMsg(e))}</p><button class="btn" data-act="retry">Coba lagi</button>`;DRAW=null}}
+function sched(){clearTimeout(tm);tm=setTimeout(async()=>{const a=document.activeElement;if(!document.hidden&&!(a&&(a.tagName=='SELECT'||a.id=='q')))await load(true);sched()},REFRESH[T])}
+function setTab(t){T=t;saveCfg();document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));load();sched()}
+function setSym(v){const n=cleanSym(v);$('#sym').value=n;if(n===S)return;S=n;saveCfg();restoreCvd(S);watch(S);bybitSub(S);load()}
+
+$('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
+$('#v').addEventListener('change',e=>{const s=e.target.closest('select[data-k]');if(s){tf[s.dataset.k]=s.value;saveCfg();load()}});
+$('#v').addEventListener('click',e=>{if(e.target.closest('[data-act=retry]'))return load();
+ if(e.target.closest('[data-act=more]')){LIMIT+=200;return scrTable()}
+ const h=e.target.closest('th[data-sort]');if(h){const k=h.dataset.sort;SC.dir=SC.sort==k?-SC.dir:(k=='c'?1:-1);SC.sort=k;LIMIT=100;saveScr();return scrTable()}
+ const c=e.target.closest('tr[data-coin]');if(c){setSym(c.dataset.coin);setTab('snap');window.scrollTo(0,0)}});
+$('#v').addEventListener('input',e=>{if(e.target.id=='q'){SC.q=e.target.value;LIMIT=100;scrTable()}});
+$('#v').addEventListener('change',e=>{const i=e.target.id;if(i!='pre'&&i!='minv')return;if(i=='pre')SC.pre=e.target.value;else SC.min=+e.target.value;LIMIT=100;saveScr();scrTable();e.target.blur()});
+$('#sym').addEventListener('change',e=>{setSym(e.target.value);e.target.blur()});
+$('#rf').addEventListener('click',()=>{for(const k in CA)delete CA[k];load()});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{DRAW&&DRAW()},200)});
+const netUi=()=>{$('#net').hidden=navigator.onLine!==false};
+window.addEventListener('online',()=>{netUi();load(true)});window.addEventListener('offline',netUi);netUi();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCvd();return}load(true);for(const sym in WATCH)jobs(sym)});
+window.addEventListener('pagehide',saveCvd);
+setInterval(saveCvd,60000);
+
+$('#sym').value=S;
+fillList();if(T!='scr')cached('scr',25e3,scan).catch(()=>{});
+restoreCvd(S);watch(S);lqStart();setTab(T);
+</script>
+</body>
+</html>
